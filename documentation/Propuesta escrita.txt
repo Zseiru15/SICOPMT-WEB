@@ -1,0 +1,16 @@
+**Título Principal**
+Desarrollo de un aplicativo web para el control de inventario, trazabilidad de uso y programación de mantenimiento de los laboratorios en la Facultad de Ciencias Naturales e Ingeniería de UNISANGIL Yopal.
+
+**Objetivo General**
+Desarrollar e implementar un aplicativo web, tomando como base el sistema SICOPMT, para la gestión integral de los laboratorios de la Facultad de Ciencias Naturales e Ingeniería en la sede Yopal, que permita automatizar el inventario, llevar el seguimiento al uso de equipos, materiales y espacios, y programar los mantenimientos, garantizando la trazabilidad centralizada de los recursos académicos.
+
+**Objetivos Específicos**
+
+* **Analizar** los requerimientos funcionales y no funcionales necesarios para la migración del sistema local de escritorio hacia una arquitectura web, integrando las nuevas necesidades de control de espacios y acceso remoto.
+
+
+* **Diseñar** la arquitectura del aplicativo (frontend y backend) y el modelo de la base de datos relacional, estructurando los módulos de gestión de inventario, registro de préstamos, control de espacios y planificación de mantenimientos.
+* **Construir** los módulos del aplicativo web que permitan registrar en tiempo real la trazabilidad de los equipos y materiales, incorporando el cálculo de odómetros de uso y la generación de alertas para la programación de mantenimientos preventivos y predictivos.
+
+
+* **Validar** el funcionamiento, usabilidad y eficacia del aplicativo web mediante una prueba piloto en el laboratorio con los estudiantes usuarios y el personal encargado, evaluando la precisión de los reportes de trazabilidad en un entorno concurrente.
