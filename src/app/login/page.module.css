@@ -1,0 +1,318 @@
+.page {
+  display: grid;
+  min-height: 100svh;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+}
+
+.presentation {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2.5rem clamp(2rem, 4.5vw, 5rem);
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar);
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.institution {
+  display: grid;
+  gap: 0.1rem;
+  text-align: right;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.institution span {
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.presentationBody {
+  width: 100%;
+  max-width: 36rem;
+  margin: auto;
+  padding: 3.5rem 0 2rem;
+}
+
+.eyebrow,
+.accessEyebrow {
+  margin: 0 0 1.1rem;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.presentation h2 {
+  margin: 0;
+  font-size: clamp(2.5rem, 3.9vw, 4.25rem);
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+}
+
+.description {
+  max-width: 28rem;
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.85;
+}
+
+.illustration {
+  position: relative;
+  display: grid;
+  height: 15rem;
+  margin: 1.5rem 0 1rem;
+  place-items: center;
+  isolation: isolate;
+}
+
+.gridPattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+  mask-image: radial-gradient(ellipse, black, transparent 70%);
+}
+
+.orbit {
+  position: absolute;
+  width: 20rem;
+  height: 12rem;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  transform: rotate(-20deg);
+  opacity: 0.6;
+}
+
+.backCard,
+.middleCard,
+.frontCard {
+  position: absolute;
+  width: 16.5rem;
+  height: 6.25rem;
+  max-width: 80%;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.backCard {
+  transform: translate(-1rem, 2.5rem) rotate(-10deg);
+  opacity: 0.45;
+}
+
+.middleCard {
+  transform: translate(-0.5rem, 1.2rem) rotate(-5deg);
+  opacity: 0.75;
+}
+
+.frontCard {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  box-shadow: 0 1.5rem 3rem #00000026;
+}
+
+.cardIcon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--info-background);
+  color: var(--primary);
+}
+
+.cardLines {
+  display: grid;
+  flex: 1;
+  gap: 0.7rem;
+}
+
+.cardLines span {
+  height: 0.45rem;
+  border-radius: 1rem;
+  background: var(--border);
+}
+
+.cardLines span:last-child {
+  width: 65%;
+  opacity: 0.65;
+}
+
+.cardCheck {
+  align-self: flex-start;
+  color: var(--success);
+}
+
+.floatingMark {
+  position: absolute;
+  top: 0.6rem;
+  left: calc(50% + 5.75rem);
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface-raised);
+  color: var(--accent);
+  transform: rotate(8deg);
+}
+
+.features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.4rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.features li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.features svg {
+  color: var(--primary);
+}
+
+.presentationFooter {
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 2rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.presentationFooter span {
+  font-size: 0.75rem;
+}
+
+.access {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 2.5rem clamp(2rem, 5vw, 6rem) 2rem;
+}
+
+
+.accessBody {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  margin: auto;
+  padding: 1.75rem 0;
+}
+
+.accessEyebrow {
+  margin-bottom: 0.65rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.11em;
+}
+
+.formHeader h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 2.6vw, 2.25rem);
+  font-weight: 550;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+.formHeader > p:last-child {
+  margin-top: 0.8rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.previewNote {
+  margin: 1rem 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.75;
+}
+
+.accessFooter {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.mobileBrand {
+  display: none;
+}
+
+.skipLink {
+  position: fixed;
+  top: -6rem;
+  left: 1rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  border-radius: var(--control-radius);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.skipLink:focus {
+  top: 1rem;
+}
+
+@media (min-width: 1800px) {
+  .presentation { padding-inline: max(4rem, calc((100vw - 1600px) / 2)); }
+}
+
+@media (max-width: 1050px) {
+  .presentation { padding-inline: 2rem; }
+  .institution { display: none; }
+  .access { padding-inline: 2rem; }
+  .features { gap: 1rem; }
+}
+
+@media (max-width: 760px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .presentation { display: none; }
+  .access { min-height: 100svh; padding: 1.25rem 1.5rem 1.5rem; }
+  .accessBody { padding-block: 1.5rem 2.5rem; }
+
+  .mobileBrand { display: block; margin-bottom: 3rem; }
+}
+
+/* Keep desktop login comfortable in shorter browser windows. */
+@media (min-width: 761px) and (max-height: 900px) {
+  .presentation { padding-block: 1.5rem; }
+  .presentationBody { padding-block: 1.5rem 1rem; }
+  .illustration { height: 10rem; margin-block: 1rem .5rem; }
+  .presentationFooter { padding-top: 1rem; }
+  .access { padding-block: 1.25rem 1rem; }
+  .accessBody { padding-block: .5rem; }
+  .previewNote { margin-block: .75rem 1rem; }
+}
+@media (min-width: 761px) and (max-height: 780px) {
+  .access { padding-block: .75rem; }
+  .accessBody { padding-block: 0; }
+  .formHeader > p:last-child { margin-top: .5rem; }
+  .previewNote { margin-block: .5rem .75rem; }
+}
