@@ -15,9 +15,9 @@ export function Pagination({ pathname, filters, page, pages, pageSize, total }: 
  return <nav className={styles.pagination} aria-label="Paginación del listado">
   <p className={styles.count}>Mostrando {start}–{Math.min(page*pageSize,total)} de {total} · Página {page} de {pages}</p>
   <div className={styles.links}>
-   {page>1 ? <Link href={href(page-1)} aria-label="Página anterior">Anterior</Link> : <span aria-disabled="true">Anterior</span>}
-   {visible.map((target,index)=><span className={styles.pageItem} key={target}>{index>0 && target-visible[index-1]>1 && <span className={styles.ellipsis} aria-hidden="true">…</span>}<Link href={href(target)} aria-label={`Página ${target}`} aria-current={target===page ? "page" : undefined}>{target}</Link></span>)}
-   {page<pages ? <Link href={href(page+1)} aria-label="Página siguiente">Siguiente</Link> : <span aria-disabled="true">Siguiente</span>}
+   {page>1 ? <Link prefetch={false} href={href(page-1)} aria-label="Página anterior">Anterior</Link> : <span aria-disabled="true">Anterior</span>}
+   {visible.map((target,index)=><span className={styles.pageItem} key={target}>{index>0 && target-visible[index-1]>1 && <span className={styles.ellipsis} aria-hidden="true">…</span>}<Link prefetch={false} href={href(target)} aria-label={`Página ${target}`} aria-current={target===page ? "page" : undefined}>{target}</Link></span>)}
+   {page<pages ? <Link prefetch={false} href={href(page+1)} aria-label="Página siguiente">Siguiente</Link> : <span aria-disabled="true">Siguiente</span>}
   </div>
   <form action={pathname} className={styles.controls}>
    {Object.entries(filters).map(([name,value])=><input key={name} type="hidden" name={name} value={value}/>)}

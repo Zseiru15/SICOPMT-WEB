@@ -1,0 +1,29 @@
+CACHÉ Y CARGA EN DESARROLLO
+
+El servidor habitual usa .next. Las pruebas usan .next-auth-test y su propio
+tsconfig.auth-test.json, ambos excluidos de Git. No mover ni restaurar la caché
+habitual al ejecutar pruebas.
+
+Tailwind usa source(none) y fuentes explícitas src/app y src/components.
+Así sus dependencias de directorio no incluyen la raíz del proyecto, los
+artefactos de Next, los logs ni los datos locales. Evitar restaurar el escaneo
+automático de toda la raíz: las escrituras de compilación pueden alimentar
+invalidaciones repetidas durante desarrollo.
+
+Las acciones del recurso, los enlaces de recepción de traslados y la paginación
+no se precargan. Solo se solicitan al abrirlos. El inventario sin filtros reutiliza
+el conteo total para la paginación, sin ejecutar dos conteos equivalentes.
+
+Límites actuales: 20 recursos por página por defecto, máximo 100; sugerencias de
+recursos para ingreso: máximo 500; bandeja de traslados: máximo 50. La conexión
+Prisma reutiliza un pool de hasta 5 conexiones. Los permisos y los datos privados
+se verifican en servidor; no se usa caché persistente compartida para omitirlos.
+
+El reloj actualiza el contador localmente cada segundo, consulta la sesión cada
+60 segundos cuando la pestaña está visible y comprueba también cambios de foco,
+visibilidad y señales de otras pestañas. Evita solicitudes simultáneas del mismo
+reloj. Consultar el estado no renueva la sesión.
+
+Al revisar un cambio: observar solicitudes y compilaciones sin interacción,
+verificar que una recarga no se transforme en un bucle, revisar el alcance del
+escaneo de estilos y no atribuir automáticamente cada problema a la caché de Next.

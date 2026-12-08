@@ -1,4 +1,8 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+
+/* El escaneo de utilidades se limita a páginas y componentes visuales. */
+@source "./";
+@source "../components";
 
 /* Fuente única de colores y medidas compartidas de SICOPMT WEB. */
 :root {
