@@ -1,4 +1,5 @@
 import "server-only";
+import { ActiveFilters, type ActiveFilter } from "@/components/ui/active-filters";
 import { InventoryTransferInbox } from "./inventory-transfer-inbox";
 import { InventoryRegistration } from "./inventory-registration";
 import { inventoryScope } from "@/lib/inventory/scope";
@@ -23,7 +24,12 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  if (!permissions.has("recursos.leer")) return <section><h1>Inventario</h1><p>Tu rol actual no tiene permiso para consultar el listado de recursos.</p></section>;
  const filters = await searchParams;
  const q = first(filters.q).trim().slice(0,180);
- const kind = first(filters.categoria); const status = first(filters.estado); const availability = first(filters.disponibilidad);
+ const categoryNames: Record<string,string> = { EQUIPO: "Equipos", CONSUMIBLE: "Consumibles", EXTRA: "Extras" };
+ const statusNames: Record<string,string> = { activo: "Activo", inactivo: "Inactivo" };
+ const availabilityNames: Record<string,string> = { disponible: "Con disponibilidad", prestado: "En préstamo", mantenimiento: "En mantenimiento" };
+ const kind = Object.hasOwn(categoryNames, first(filters.categoria)) ? first(filters.categoria) : "";
+ const status = Object.hasOwn(statusNames, first(filters.estado)) ? first(filters.estado) : "";
+ const availability = Object.hasOwn(availabilityNames, first(filters.disponibilidad)) ? first(filters.disponibilidad) : "";
  const stockRead = permissions.has("existencias.leer");
  const accessScope = inventoryScope(assignment);
  if (!accessScope) notFound();
@@ -81,12 +87,21 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  if(kind) paginationFilters.categoria = kind;
  if(status) paginationFilters.estado = status;
  if(stockRead && availability) paginationFilters.disponibilidad = availability;
+ const activeFilters: ActiveFilter[] = [];
+ if(selectedSite) activeFilters.push({key:"sede",label:"Sede",value:selectedSite,displayValue:sites.find(item=>item.code===selectedSite)!.name});
+ if(laboratory) activeFilters.push({key:"laboratorio",label:"Laboratorio",value:selectedLaboratory,displayValue:`${laboratory.name} · ${laboratory.siteCode}`});
+ if(q) activeFilters.push({key:"q",label:"Búsqueda",value:q,displayValue:q});
+ if(kind) activeFilters.push({key:"categoria",label:"Categoría",value:kind,displayValue:categoryNames[kind]});
+ if(status) activeFilters.push({key:"estado",label:"Estado",value:status,displayValue:statusNames[status]});
+ if(stockRead && availability) activeFilters.push({key:"disponibilidad",label:"Existencias",value:availability,displayValue:availabilityNames[availability]});
+ const clearHref = `/areas/inventario?porPagina=${pageSize}`;
  const summary = [{ label: "Recursos registrados", value: total }, { label: "Activos / inactivos", value: `${active} / ${total-active}` }, ...(stockRead ? [{ label: "Recursos con disponibilidad", value: available! }, { label: "Recursos en mantenimiento", value: maintenance! }] : [])];
  return <><PageHeading eyebrow="GESTIÓN DE RECURSOS" title="Inventario" description="Consulta tus recursos y gestiona cada elemento desde su fila." role={assignment.roles.name} scope={assignmentScope(assignment)} />
  <section className={styles.summary} aria-label="Resumen del inventario">{summary.map(item => <article key={item.label}><span>{item.label}</span><strong>{item.value}</strong></article>)}</section><p className={styles.note}>Resumen del alcance y la ubicación seleccionados. Un recurso puede tener unidades disponibles y otras en mantenimiento.</p>
  <InventoryTransferInbox />
- <section className={styles.panel} aria-labelledby="inventory-list-title"><div className={styles.listHeading}><div><h2 id="inventory-list-title">Listado de recursos</h2><p>{matched} resultado{matched === 1 ? "" : "s"}{total !== matched ? ` de ${total} recursos` : ""}</p></div><InventoryRegistration /></div>
- <form action="/areas/inventario" className={styles.filters}><input type="hidden" name="porPagina" value={pageSize} /><InventoryLocationFilters key={`${selectedSite}:${selectedLaboratory}`} sites={sites} laboratories={laboratories} showSites={global} showLaboratories={!assignment.laboratoryCode} selectedSite={selectedSite} selectedLaboratory={selectedLaboratory} /><TextField id="inventory-search" name="q" label="Buscar recurso" placeholder="Código, nombre, marca o serie" defaultValue={q} maxLength={180} /><SelectField id="inventory-category" name="categoria" label="Categoría" defaultValue={kind}><option value="">Todas las categorías</option><option value="EQUIPO">Equipos</option><option value="CONSUMIBLE">Consumibles</option><option value="EXTRA">Extras</option></SelectField><SelectField id="inventory-status" name="estado" label="Estado" defaultValue={status}><option value="">Todos los estados</option><option value="activo">Activo</option><option value="inactivo">Inactivo</option></SelectField>{stockRead && <SelectField id="inventory-availability" name="disponibilidad" label="Existencias" defaultValue={availability}><option value="">Todas</option><option value="disponible">Con disponibilidad</option><option value="prestado">En préstamo</option><option value="mantenimiento">En mantenimiento</option></SelectField>}<div className={styles.filterActions}><Button type="submit">Filtrar</Button><Link href="/areas/inventario">Limpiar</Link></div></form>
+ <section className={styles.panel} aria-labelledby="inventory-list-title"><div className={styles.listHeading}><div><h2 id="inventory-list-title">Listado de recursos</h2><p role="status">{matched} {matched === 1 ? "recurso encontrado" : "recursos encontrados"}{total !== matched ? ` de ${total} en este alcance` : ""}</p></div><InventoryRegistration /></div>
+ <form action="/areas/inventario" className={styles.filters}><input type="hidden" name="porPagina" value={pageSize} /><InventoryLocationFilters key={`${selectedSite}:${selectedLaboratory}`} sites={sites} laboratories={laboratories} showSites={global} showLaboratories={!assignment.laboratoryCode} selectedSite={selectedSite} selectedLaboratory={selectedLaboratory} /><TextField id="inventory-search" name="q" label="Buscar recurso" placeholder="Código, nombre, marca o serie" defaultValue={q} maxLength={180} /><SelectField id="inventory-category" name="categoria" label="Categoría" defaultValue={kind}><option value="">Todas las categorías</option><option value="EQUIPO">Equipos</option><option value="CONSUMIBLE">Consumibles</option><option value="EXTRA">Extras</option></SelectField><SelectField id="inventory-status" name="estado" label="Estado" defaultValue={status}><option value="">Todos los estados</option><option value="activo">Activo</option><option value="inactivo">Inactivo</option></SelectField>{stockRead && <SelectField id="inventory-availability" name="disponibilidad" label="Existencias" defaultValue={availability}><option value="">Todas</option><option value="disponible">Con disponibilidad</option><option value="prestado">En préstamo</option><option value="mantenimiento">En mantenimiento</option></SelectField>}<div className={styles.filterActions}><Button type="submit">Filtrar</Button><Link prefetch={false} href={clearHref}>Limpiar</Link></div></form>
+ <ActiveFilters pathname="/areas/inventario" filters={activeFilters} pageSize={pageSize} />
  <InventoryTable rows={rows} hasFilters={conditions.length > 1 || locationFiltered} stockRead={stockRead} actions={{ edit: permissions.has("recursos.actualizar"), deactivate: permissions.has("recursos.eliminar"), maintenance: stockRead && permissions.has("mantenimientos.crear"), finish: stockRead && permissions.has("mantenimientos.leer") && permissions.has("mantenimientos.actualizar"), retire: stockRead && permissions.has("bajas.crear"), transfer: stockRead && permissions.has("traslados.crear") && permissions.has("traslados.actualizar.despachar") }} />
  <Pagination pathname="/areas/inventario" filters={paginationFilters} page={page} pages={pages} pageSize={pageSize} total={matched} /></section></>;
 }
