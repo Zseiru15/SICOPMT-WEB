@@ -4,6 +4,11 @@ El servidor habitual usa .next. Las pruebas usan .next-auth-test y su propio
 tsconfig.auth-test.json, ambos excluidos de Git. No mover ni restaurar la caché
 habitual al ejecutar pruebas.
 
+La caché persistente de Turbopack para desarrollo está desactivada mediante
+turbopackFileSystemCacheForDev=false, para no restaurar grafos HMR de ejecuciones
+anteriores. La compilación incremental en memoria sigue funcionando durante
+la sesión y la caché de producción no se modifica.
+
 Tailwind usa source(none) y fuentes explícitas src/app y src/components.
 Así sus dependencias de directorio no incluyen la raíz del proyecto, los
 artefactos de Next, los logs ni los datos locales. Evitar restaurar el escaneo
