@@ -41,3 +41,5 @@
 .listHeading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 
 .actionOptions>a{color:var(--foreground);border:1px solid var(--border);text-decoration:none}
+
+.detailDialog>header{position:sticky;top:-1.5rem;background:var(--surface);z-index:2;padding-top:.5rem}.detailDialog>footer{position:sticky;bottom:-1.5rem;background:var(--surface);padding-bottom:.5rem}@media(max-width:600px){.detailDialog{padding:1rem;max-height:92svh;width:calc(100vw - 1rem)}.detailDialog>header{top:-1rem}.detailDialog>footer{bottom:-1rem}}

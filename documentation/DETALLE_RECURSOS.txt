@@ -1,0 +1,44 @@
+DETALLE DEL RECURSO EN PESTAÑAS
+
+Ver detalles abre una ventana de consulta con Información general, Imágenes,
+Existencias e Historial de movimientos. La información general y las imágenes
+requieren recursos.leer; Existencias exige además existencias.leer; el historial
+requiere existencias.leer y movimientos.leer. Las pestañas sin permiso se ocultan
+y el servidor vuelve a comprobar los permisos y el laboratorio en cada consulta.
+
+CARGA Y CACHÉ
+El listado ya no envía el detalle completo ni todas las existencias al navegador.
+El detalle se solicita al abrir la ventana; las otras secciones solo al elegirlas.
+No hay polling ni precarga de estas consultas. Las solicitudes se cancelan al
+cambiar de sección o cerrar. Se guardan hasta ocho páginas de respuestas en la
+memoria de la ventana para reutilizarlas al volver a una pestaña. Esta memoria se
+descarta al cerrar y no se comparte entre usuarios o recursos.
+Existencias e historial: 20 registros por página; imágenes: 8. Se usa paginación
+por cursor, sin cargar todo el historial. Las respuestas privadas usan no-store.
+
+IMÁGENES
+Se consultan las imágenes ya vinculadas en PostgreSQL al recurso. Según permisos
+también aparecen las de sus unidades y lotes dentro del alcance del laboratorio.
+La lista devuelve solo metadatos y enlaces privados, nunca los binarios.
+El navegador solicita los archivos al mostrarlos. Se conserva su contenido
+original y se visualiza completo con object-fit:contain, sin recorte ni base64.
+Cada enlace vuelve a verificar sesión, recurso y relación con la imagen.
+Formatos admitidos: JPEG, PNG, WebP, GIF y AVIF, hasta 10 MiB por archivo.
+El contenido se sirve con no-store y nosniff. Esta funcionalidad consulta imágenes
+existentes; el formulario para subir o vincular nuevas imágenes se implementará
+por separado.
+
+HISTORIAL
+Se muestran tipo de movimiento, cantidad, fecha y hora de Colombia, usuario y rol,
+laboratorio, lote/unidad, observaciones, operación y detalle relacionado.
+No se incluyen documentos de identidad, contraseñas, tokens ni datos de sesiones.
+Los movimientos se limitan al alcance del rol activo, incluso si el recurso está
+compartido entre laboratorios.
+
+PRUEBAS
+node scripts/db-auth-verify.mjs --inventory-write --inventory-write-only --inventory-details
+Añadir --visual para revisar con datos ficticios. Se utiliza PostgreSQL temporal,
+compilación y TypeScript aislados. Detener antes el servidor habitual.
+Se comprueban permisos independientes, recursos externos, paginación sin solapes,
+imágenes de unidades fuera del alcance, contenido binario original, formatos,
+tamaño máximo y revocación de sesión.
