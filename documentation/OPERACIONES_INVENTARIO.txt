@@ -1,0 +1,77 @@
+ACCIONES DEL INVENTARIO
+
+Las opciones se abren desde Gestionar en cada recurso, con formularios
+responsivos que solicitan motivo y observaciones. Se conserva la vista de
+consulta de solo lectura.
+
+EDITAR
+Requiere recursos.leer y recursos.actualizar. Permite cambiar nombre, marca,
+modelo, descripción, subcategoría, existencia mínima, vencimiento y próxima
+fecha de mantenimiento. Conserva código, categoría, seguimiento y unidad.
+La versión del registro impide sobrescribir cambios realizados mientras el
+formulario estaba abierto. Los catálogos compartidos fuera del alcance del
+usuario requieren un administrador con alcance sobre todos sus laboratorios.
+
+DESACTIVAR / REACTIVAR
+Desactivar requiere recursos.eliminar y confirmación; cambia solo activo=false.
+No elimina historial ni mueve cantidades. Bloquea préstamos, mantenimientos y
+traslados pendientes. Reactivar requiere recursos.actualizar; no recupera
+unidades dadas de baja. Ambas operaciones verifican versión y alcance completo
+del catálogo compartido.
+
+MANTENIMIENTO
+Poner en mantenimiento requiere mantenimientos.crear y existencias.leer.
+Selecciona una existencia de origen y su cantidad; registra tipo preventivo o
+correctivo, técnico opcional y observaciones. Unidades individuales se manejan
+con cantidad 1. Consumibles no se envían a mantenimiento.
+MAINTENANCE_OUT pasa disponible a mantenimiento con un detalle identificado.
+Finalizar requiere mantenimientos.leer, mantenimientos.actualizar y
+existencias.leer. Devuelve el saldo pendiente completo del detalle elegido con
+MAINTENANCE_IN. El mantenimiento se cierra solo cuando finalizan todos sus
+detalles, incluidos los mantenimientos agrupados importados.
+
+BAJAS
+Requiere bajas.crear y existencias.leer. Solicita cantidad, motivo y confirmación.
+RETIREMENT mueve las unidades disponibles a baja, conservando código, lote y
+unidad. Si están en mantenimiento, se debe finalizar primero su revisión.
+No equivale a desactivar el catálogo.
+
+TRASLADOS
+Enviar requiere traslados.crear, traslados.actualizar.despachar y existencias.leer.
+La existencia de origen debe pertenecer al alcance activo y tener disponibilidad.
+El destino puede ser otro laboratorio activo, incluso de otra sede.
+Se conserva recurso, lote y código de unidad. TRANSFER_OUT deja la cantidad en
+tránsito; el destino no recibe disponibilidad automáticamente.
+La solicitud y el despacho de esta acción usan una única fecha de PostgreSQL.
+
+Recibir o rechazar requiere traslados.leer, traslados.actualizar.recibir y
+existencias.leer, además de recursos.leer en todos los procesos. El receptor debe
+ser una persona diferente del emisor y tener alcance sobre el laboratorio de
+destino. La bandeja del inventario muestra hasta 50 traslados pendientes,
+independientemente de los filtros del listado y aunque el recurso todavía no
+tenga existencias en el destino.
+
+La recepción completa descuenta tránsito del origen y suma disponible en el
+destino, con movimientos vinculados al mismo detalle. El rechazo exige motivo,
+resta tránsito y devuelve disponible al origen. Registra receptor, fecha y
+observaciones. Esta versión envía una existencia por traslado; los traslados
+agrupados anteriores requieren revisión administrativa.
+
+SEGURIDAD Y AUDITORÍA
+Los formularios no otorgan permisos: cada acción vuelve a comprobar sesión,
+contexto, rol, permisos, recurso y laboratorio en servidor y dentro de la
+transacción. Las cantidades se validan nuevamente contra el saldo vigente.
+Se serializan operaciones del mismo recurso para impedir sobregiros concurrentes.
+La clave de solicitud evita duplicar movimientos por reenvíos. Una operación
+repetida con datos diferentes se rechaza. Todos los cambios, movimientos y
+auditoría se confirman juntos o se revierten juntos; no se modifican saldos
+manualmente ni se borra historial.
+
+PRUEBAS
+node scripts/db-auth-verify.mjs --inventory-write --inventory-write-only --inventory-operations
+Detener el servidor habitual antes de ejecutarlas. Usan PostgreSQL temporal y
+.next-auth-test sin reutilizar ni mover la caché habitual. Añadir --visual para
+revisión con cuentas ficticias en localhost:3100.
+Se verifican edición y versiones, estados lógicos, mantenimiento completo,
+bajas, recepción y rechazo, identidad de unidades, reenvíos, concurrencia,
+permisos, alcance y revocación de sesión.

@@ -1,4 +1,7 @@
 import "server-only";
+import { InventoryTransferInbox } from "./inventory-transfer-inbox";
+import { InventoryRegistration } from "./inventory-registration";
+import { inventoryScope } from "@/lib/inventory/scope";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Prisma } from "@/generated/prisma/client";
@@ -22,9 +25,9 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  const q = first(filters.q).trim().slice(0,180);
  const kind = first(filters.categoria); const status = first(filters.estado); const availability = first(filters.disponibilidad);
  const stockRead = permissions.has("existencias.leer");
- const global = assignment.roles.key === "ADMIN_INSTITUCIONAL" && !assignment.siteCode && !assignment.laboratoryCode;
- const site = assignment.laboratorySiteCode ?? assignment.siteCode;
- if (!global && !site) notFound();
+ const accessScope = inventoryScope(assignment);
+ if (!accessScope) notFound();
+ const { global, site } = accessScope;
  const db = getDatabase();
  const [sites, laboratories] = await Promise.all([
   global ? db.site.findMany({ select: { code: true, name: true }, orderBy: { name: "asc" } }) : Promise.resolve([]),
@@ -51,11 +54,12 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
   conditions.push({ existencias: { some: { AND: [scope, state] } } });
  }
  const where = { AND: conditions };
+ const totalCount = Promise.resolve(db.resource.count({ where: base }));
  const [total, active, available, maintenance, matched] = await Promise.all([
-  db.resource.count({ where: base }), db.resource.count({ where: { AND: [base, { active: true }] } }),
+  totalCount, db.resource.count({ where: { AND: [base, { active: true }] } }),
   stockRead ? db.resource.count({ where: { AND: [base, { active: true }, { existencias: { some: { AND: [scope, { available: { gt: 0 } }] } } }] } }) : null,
   stockRead ? db.resource.count({ where: { AND: [base, { existencias: { some: { AND: [scope, { inMaintenance: { gt: 0 } }] } } }] } }) : null,
-  db.resource.count({ where }),
+  conditions.length === 1 ? totalCount : db.resource.count({ where }),
  ]);
  const requestedSize = Number(first(filters.porPagina));
  const pageSize = [20,50,100].includes(requestedSize) ? requestedSize : 20;
@@ -80,8 +84,9 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  const summary = [{ label: "Recursos registrados", value: total }, { label: "Activos / inactivos", value: `${active} / ${total-active}` }, ...(stockRead ? [{ label: "Recursos con disponibilidad", value: available! }, { label: "Recursos en mantenimiento", value: maintenance! }] : [])];
  return <><PageHeading eyebrow="GESTIÓN DE RECURSOS" title="Inventario" description="Consulta tus recursos y gestiona cada elemento desde su fila." role={assignment.roles.name} scope={assignmentScope(assignment)} />
  <section className={styles.summary} aria-label="Resumen del inventario">{summary.map(item => <article key={item.label}><span>{item.label}</span><strong>{item.value}</strong></article>)}</section><p className={styles.note}>Resumen del alcance y la ubicación seleccionados. Un recurso puede tener unidades disponibles y otras en mantenimiento.</p>
- <section className={styles.panel} aria-labelledby="inventory-list-title"><div className={styles.listHeading}><div><h2 id="inventory-list-title">Listado de recursos</h2><p>{matched} resultado{matched === 1 ? "" : "s"}{total !== matched ? ` de ${total} recursos` : ""}</p></div></div>
+ <InventoryTransferInbox />
+ <section className={styles.panel} aria-labelledby="inventory-list-title"><div className={styles.listHeading}><div><h2 id="inventory-list-title">Listado de recursos</h2><p>{matched} resultado{matched === 1 ? "" : "s"}{total !== matched ? ` de ${total} recursos` : ""}</p></div><InventoryRegistration /></div>
  <form action="/areas/inventario" className={styles.filters}><input type="hidden" name="porPagina" value={pageSize} /><InventoryLocationFilters key={`${selectedSite}:${selectedLaboratory}`} sites={sites} laboratories={laboratories} showSites={global} showLaboratories={!assignment.laboratoryCode} selectedSite={selectedSite} selectedLaboratory={selectedLaboratory} /><TextField id="inventory-search" name="q" label="Buscar recurso" placeholder="Código, nombre, marca o serie" defaultValue={q} maxLength={180} /><SelectField id="inventory-category" name="categoria" label="Categoría" defaultValue={kind}><option value="">Todas las categorías</option><option value="EQUIPO">Equipos</option><option value="CONSUMIBLE">Consumibles</option><option value="EXTRA">Extras</option></SelectField><SelectField id="inventory-status" name="estado" label="Estado" defaultValue={status}><option value="">Todos los estados</option><option value="activo">Activo</option><option value="inactivo">Inactivo</option></SelectField>{stockRead && <SelectField id="inventory-availability" name="disponibilidad" label="Existencias" defaultValue={availability}><option value="">Todas</option><option value="disponible">Con disponibilidad</option><option value="prestado">En préstamo</option><option value="mantenimiento">En mantenimiento</option></SelectField>}<div className={styles.filterActions}><Button type="submit">Filtrar</Button><Link href="/areas/inventario">Limpiar</Link></div></form>
- <InventoryTable rows={rows} hasFilters={conditions.length > 1 || locationFiltered} stockRead={stockRead} actions={{ edit: permissions.has("recursos.actualizar"), deactivate: permissions.has("recursos.eliminar"), maintenance: permissions.has("mantenimientos.crear"), retire: permissions.has("bajas.crear"), transfer: permissions.has("traslados.crear") }} />
+ <InventoryTable rows={rows} hasFilters={conditions.length > 1 || locationFiltered} stockRead={stockRead} actions={{ edit: permissions.has("recursos.actualizar"), deactivate: permissions.has("recursos.eliminar"), maintenance: stockRead && permissions.has("mantenimientos.crear"), finish: stockRead && permissions.has("mantenimientos.leer") && permissions.has("mantenimientos.actualizar"), retire: stockRead && permissions.has("bajas.crear"), transfer: stockRead && permissions.has("traslados.crear") && permissions.has("traslados.actualizar.despachar") }} />
  <Pagination pathname="/areas/inventario" filters={paginationFilters} page={page} pages={pages} pageSize={pageSize} total={matched} /></section></>;
 }
