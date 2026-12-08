@@ -1,0 +1,41 @@
+REGISTRO DE RECURSOS E INGRESOS DE EXISTENCIAS
+
+Desde Inventario se ofrecen dos formularios responsivos en ventanas flotantes:
+- Registrar recurso: crea el catálogo y su primer ingreso de forma atómica.
+- Ingresar existencias: registra una nueva entrada de un recurso activo existente.
+
+PERMISOS Y ALCANCE
+Se requiere recursos.leer y existencias.actualizar.ajustar para ingresar existencias.
+Registrar un recurso también exige recursos.crear.
+Crear lotes exige lotes.crear; utilizar uno existente exige lotes.leer.
+Estas comprobaciones se repiten en el servidor usando el contexto de sesión activo.
+No se combinan roles. El laboratorio de destino debe pertenecer al alcance del rol.
+Solo se aceptan sedes y laboratorios activos. Un recurso existente debe pertenecer
+al alcance del usuario, salvo el administrador institucional global.
+
+DATOS
+El código del recurso es único y permanente; el nombre no necesita ser único.
+La subcategoría debe pertenecer a la categoría elegida.
+Los consumibles se registran por cantidad y sin devolución ordinaria.
+La cantidad admite tres decimales. En seguimiento individual es un entero
+entre 1 y 100 por operación, con un código de unidad generado por PostgreSQL.
+Las series son opcionales: una por unidad o todas vacías.
+Un ingreso puede no tener lote, crear uno nuevo o utilizar uno del mismo recurso.
+Las fechas de fabricación y vencimiento son opcionales para lotes nuevos.
+El código interno de lote y de unidad se conserva al trasladarlos posteriormente.
+La fecha real del ingreso procede del servidor. La adquisición es un dato aparte.
+
+INTEGRIDAD Y AUDITORÍA
+Los saldos nacen en cero y aumentan mediante movimientos ENTRY; no se editan
+cantidades directamente. El ingreso crea una operación, sus movimientos y una
+auditoría con usuario, sesión, contexto, motivo, ubicación, lote y unidades.
+Todos los cambios se confirman en una transacción o se revierten por completo.
+Las solicitudes repetidas con la misma clave no duplican el ingreso.
+Ingresos concurrentes distintos conservan ambos incrementos.
+No se requieren migraciones nuevas para esta funcionalidad.
+
+VERIFICACIÓN
+node scripts/db-auth-verify.mjs --inventory-write
+Usa una base PostgreSQL temporal, sin modificar la base habitual. Detener Next
+antes de ejecutarlo; la herramienta utiliza .next-auth-test y no modifica .next/dev.
+Añadir --visual permite revisar los formularios con cuentas ficticias en :3100.
