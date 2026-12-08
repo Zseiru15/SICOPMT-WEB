@@ -1,0 +1,101 @@
+SICOPMT WEB — LOGIN Y VISTA INICIAL DE ADMINISTRACIÓN
+6 de diciembre de 2026
+
+RUTAS
+/login: país, tipo, número de documento y contraseña.
+/admin: inicio privado para administrador institucional o administrador de sede.
+/api/auth/*: endpoints de Auth.js, con protección CSRF de la biblioteca.
+
+ACTIVACIÓN INICIAL DE LA CUENTA PERSONAL
+Desde la carpeta del proyecto, ejecutar:
+  npm run auth:configure-admin
+La terminal solicita dos veces la contraseña y oculta los caracteres.
+Requiere mínimo 8 caracteres, mayúscula, minúscula, número y símbolo; máximo 128.
+Solo permite configurar la primera contraseña de la única cuenta con acceso total.
+No reemplaza contraseñas existentes ni inventa verificación de correo o consentimiento.
+Activa la cuenta, registra el proceso y revoca cualquier sesión anterior.
+No enviar contraseñas al chat, no ponerlas en argumentos ni en archivos de código.
+AUTH_SECRET se configura localmente en .env y no se comparte con el navegador.
+
+AUTENTICACIÓN Y SESIONES
+Auth.js usa Credentials y JWT cifrado en cookie HttpOnly/SameSite; Secure cuando
+el acceso es HTTPS. El navegador no recibe el hash de contraseña ni la prueba
+interna de la sesión. Contraseñas con Argon2id y sal aleatoria de la biblioteca.
+La identidad se valida completa: país + tipo + número. Cuenta, catálogos y rol
+deben estar activos. Se admiten los roles activos asignados al usuario.
+Un único rol disponible entra directamente. Con varias asignaciones, el selector aparece debajo de la contraseña
+al consultar el documento. Consultar
+LOGIN_ROLES.txt. El cambio de rol durante una sesión abierta queda pendiente.
+Cada login crea una fila en sesiones y un único contexto de rol en PostgreSQL.
+El JWT contiene una prueba aleatoria; PostgreSQL conserva solo su hash SHA-256.
+Cada acceso privado valida la prueba, expiración, usuario, rol y alcance en la BD.
+Duración absoluta de 8 horas, sin extender el vencimiento de la sesión de BD.
+10 fallos por identidad en 15 minutos; bloqueo transaccional coordina concurrencia.
+La auditoría del intento usa HMAC de la identidad, sin contraseña ni token.
+No se distingue públicamente entre documento inexistente, cuenta inactiva,
+contraseña incorrecta o falta de rol administrativo.
+Cerrar sesión invalida el acceso en la BD, cierra el contexto y registra auditoría
+y evento de seguridad. Reutilizar una cookie anterior ya no permite acceder.
+
+INICIO DE ADMINISTRACIÓN
+Resumen real de recursos, préstamos abiertos, usuarios y laboratorios activos.
+Los permisos se consultan en vista_permisos_contexto; un dato sin permiso muestra
+un guion y no se consulta. Administrador de sede queda limitado a su sede.
+El panel muestra los últimos préstamos de su alcance y los datos de la sesión.
+Las áreas de gestión se presentan como Próximamente, sin enlaces ficticios.
+No incluye todavía CRUD, recuperación por correo ni cambio interactivo de rol.
+El formulario de login ya no es una simulación o vista previa.
+
+COMPROBACIONES
+npm run test:auth
+  Ejecutar con el servidor Next.js detenido (comparte .next/dev).
+  Crea PostgreSQL temporal en 55439 y Next.js de prueba en 3100.
+  No crea cuentas ni contraseñas de prueba en sicopmt_web.
+  Verifica política, Argon2, identidad, cuentas inactivas, roles, prueba de sesión,
+  límite concurrente, bloqueo de acceso anónimo, panel real, logout y replay.
+  Sus cuentas y contraseñas ficticias solo existen en la base aislada.
+npm run db:check
+  Verifica la conexión de la base local.
+
+La migración 20261206000500_auth_attempt_index añade un índice parcial de intentos
+en auditoría. No modifica tablas, documentos ni credenciales existentes.
+Estructura vigente: 59 tablas y 14 migraciones.
+
+
+
+
+SICOPMT WEB — ROLES EN EL MISMO FORMULARIO DE LOGIN
+7 de diciembre de 2026
+
+FLUJO VIGENTE
+- Se mantienen visibles país, tipo de documento, número y contraseña.
+- Al escribir el documento se consulta la cuenta, considerando también país y tipo.
+  La consulta espera 450 ms y descarta respuestas de una identificación anterior.
+- Si no existe, se informa en el formulario. Si está inactiva o sin roles
+  disponibles, se informa que no está habilitada.
+- Una asignación disponible: no se muestra selector y se usa al iniciar sesión.
+- Varias asignaciones: se muestra Rol de acceso debajo de la contraseña.
+  Cada opción indica rol y sede/laboratorio; se debe elegir una.
+- Un solo botón Iniciar sesión envía documento, contraseña y selección.
+  Ya no hay otra pantalla ni un segundo paso visual después de la contraseña.
+
+La consulta previa de roles no requiere contraseña, por decisión funcional
+expresa del proyecto. Solo entrega existencia/disponibilidad y etiquetas de roles
+y alcance; no entrega nombre personal, correo, hash de contraseña ni permisos.
+Consultar una cuenta o elegir una opción no abre una sesión.
+
+VALIDACIÓN DEL SERVIDOR
+Al enviar se verifica nuevamente la contraseña y se consulta la lista actual
+de asignaciones. Se rechaza un rol ajeno, inactivo o retirado después de la consulta.
+Si hay varios roles y falta elección, no se elige automáticamente el primero.
+Si solo queda uno, el servidor puede resolverlo directamente.
+Solo se abre un contexto con el rol seleccionado y se consultan sus permisos.
+Se conserva la excepción de acceso_total expresamente asignada a la cuenta personal.
+
+La tabla accesos_pendientes se conserva como prueba interna, de un solo uso,
+entre los servicios del servidor. No se introduce otra pantalla ni se guarda
+la contraseña en el estado React o en campos ocultos del navegador.
+No se requieren migraciones nuevas; siguen siendo 59 tablas y 14 migraciones.
+
+Roles actuales: Administrador institucional, Administrador de sede, Laboratorista,
+Administrativo, Docente y Estudiante. Los permisos CRUD se asignan por separado.

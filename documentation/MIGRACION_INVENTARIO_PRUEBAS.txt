@@ -1,0 +1,11 @@
+INVENTARIO ANTERIOR IMPORTADO PARA PRUEBAS
+
+255 recursos: 143 equipos individuales y 112 registros de consumibles (315 unidades).
+Destino: Laboratorio de Electrónica, sede Yopal. Origen SQLite intacto.
+Equipos: 122 disponibles, 11 en mantenimiento y 10 de baja. Se conserva el estado activo/inactivo original.
+Las categorías de origen se conservan como subcategorías de los grupos originales; no se fusionaron similitudes entre tablas. La clasificación heredada de consumibles queda provisional para revisión.
+Cinco equipos comparten números de serie con otros registros: la serie original se conserva en descripción y auditoría; no se inventan series únicas. Los códigos internos originales se mantienen. Para consumibles sin código se usa LEG-C-####.
+No se inventan lotes físicos, fechas ni responsables históricos. Mantenimiento correctivo es una clasificación provisional de conciliación para pruebas, señalada en su descripción. Las bajas heredadas son conciliaciones registradas en la fecha de importación.
+La importación tiene la operación 4, 255 referencias de origen y 255 auditorías LEGACY_TEST_INVENTORY_IMPORT con testData=true y copia del registro original. Los movimientos iniciales y de conciliación sustentan las existencias. El contexto técnico creado para ejecutar la migración queda cerrado y revocado al terminar; no es un acceso interactivo.
+Se creó respaldo local antes de importar. La repetición no duplica registros ni sobrescribe ediciones. El script sin --apply ensaya la transacción y la revierte cuando no existe una importación previa.
+Para la entrega debe prepararse una base limpia según lo acordado; no se ha ejecutado ninguna eliminación. Las referencias y el respaldo permiten identificar la carga de pruebas.

@@ -1,0 +1,35 @@
+SICOPMT WEB — CATÁLOGOS DE IDENTIFICACIÓN
+6 de diciembre de 2026
+
+paises
+  codigo varchar(2) PK, primera columna. Abreviatura ISO: CO, VE, EC, etc.
+  nombre varchar(100), obligatorio y editable.
+  activo boolean, true por defecto.
+
+tipos_documento
+  codigo varchar(20) PK, primera columna. Abreviatura: CC, CE, PAS, etc.
+  nombre varchar(120), obligatorio y editable.
+  nombre_corto varchar(80), etiqueta legible en selectores de ancho limitado.
+  activo boolean, true por defecto.
+
+No se agregan id ni abreviatura duplicados: codigo ya es la abreviatura y la PK.
+Los códigos son permanentes; nombres editables. FK impide borrar códigos usados.
+Usuarios mantiene su PK país + tipo + número y ahora sus dos primeros campos
+referencian los respectivos catálogos. Los registros de otros procesos siguen
+relacionados con el documento completo del usuario.
+
+La migración 20261206000400_document_catalogs carga las 249 opciones de países
+y territorios y los nueve tipos que ya usaba el login. No cambia documentos,
+datos personales, contraseñas, roles ni asignaciones existentes.
+
+El login consulta en servidor ambos catálogos activos mediante
+src/lib/identity/document-catalog.ts. Solo envía al navegador códigos y etiquetas.
+Las opciones ya no están duplicadas en un arreglo fijo de la interfaz.
+Colombia y CC son los valores iniciales cuando están disponibles. Al elegir un
+país diferente, se sugiere PAS si existe y está activo; las opciones se pueden
+seleccionar manualmente. Cambiar la selección no crea ni modifica usuarios.
+La autenticación continúa pendiente; la pantalla sigue siendo vista previa.
+
+Estructura vigente: 58 tablas de aplicación y 12 migraciones.
+El SQL de instalación vacía incluye estos dos catálogos públicos, sin usuarios.
+Las tablas de catálogos no requieren contraseñas ni credenciales especiales.

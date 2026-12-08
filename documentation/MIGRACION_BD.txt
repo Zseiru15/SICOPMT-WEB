@@ -1,0 +1,96 @@
+ESTADO VIGENTE: consultar CLAVES_UNIDADES_IMAGENES.txt y ESTRUCTURA_BD.txt.
+Las secciones que siguen conservan decisiones históricas previas.
+
+SICOPMT WEB — ESTADO DE LA IMPORTACIÓN BASE
+
+CARGA APLICADA Y VERIFICADA
+Se aplicaron las nueve migraciones del proyecto y la carga base confirmada.
+Resultado: 3 sedes, 26 registros de programas por sede, 1 Laboratorio de
+Electrónica en Yopal, 6 roles, 100 permisos y 15 cuentas personales.
+De las cuentas, 14 proceden del sistema anterior y una corresponde a la nueva
+cuenta personal administradora autorizada por el usuario. ADMIN genérico no
+se importó. Ninguna cuenta tiene acceso habilitado ni contraseña predeterminada.
+Los datos identificativos de la nueva cuenta están únicamente en PostgreSQL
+y .local-import/legacy/administrator.json, excluido de Git.
+
+IDENTIDAD Y ACCESO
+El usuario confirmó que codigo en el sistema anterior ya contiene las cédulas.
+Los 15 perfiles tienen cédula única como clave principal. Se eliminaron de usuarios
+el UUID id y el codigo redundante, migrando las referencias sin perder historial.
+No se creó una tabla de usuarios pendientes; las contraseñas y verificación de
+correo siguen pendientes. Ninguna cuenta se activó automáticamente.
+Las referencias UUID históricas se resuelven por referencias_anteriores
+y vista_auditoria_usuarios, sin modificar los detalles de eventos anteriores.
+El acceso total autorizado de la cuenta personal conserva sus seis roles y los
+100 permisos actuales y futuros. Las denegaciones explícitas prevalecen y una
+cuenta inactiva o sesión/contexto no vigente no obtiene acceso por la vista.
+Los otros 14 usuarios conservan sus roles DOCENTE/ESTUDIANTE y programa de Yopal.
+No se inventaron teléfonos, consentimientos o verificaciones de correo.
+La autenticación y el establecimiento de contraseñas siguen pendientes.
+
+TRAZABILIDAD Y RESPALDO
+Se creó un respaldo local de PostgreSQL antes de la carga en .local-import/backups/.
+Cada usuario importado conserva su procedencia y pendientes en auditoría.
+La configuración de acceso total y los roles automáticos generan eventos nuevos.
+No se trasladaron las sesiones anteriores ni se inventaron sesiones o logs.
+No se importaron contraseñas antiguas ni datos biométricos.
+Los importadores son transaccionales e idempotentes y preservan cambios posteriores.
+
+INVENTARIO: TODAVÍA NO IMPORTADO
+143 equipos individuales y 112 filas antiguas llamadas consumibles (315 unidades)
+se conservan en revisión. Las posibles coincidencias entre tablas no se fusionan
+ni se suman como existencias confirmadas: el usuario considera probable que sean
+inventarios adicionales. Los 14 candidatos por similitud no son duplicados probados.
+Cinco equipos comparten dos series con códigos distintos: conservar las unidades.
+Un nombre supera 180 caracteres: retener completo en descripción y procedencia.
+Los registros se asignarán al Laboratorio de Electrónica de Yopal, conforme a la
+confirmación; la mención antigua de traslado de impresoras requiere validación
+física antes de habilitar esas existencias.
+Para kits/paquetes, conservar la cantidad de origen; no multiplicar por las piezas
+mencionadas en el nombre sin confirmación. Mantener fechas y umbrales desconocidos
+como pendientes. Los estados BAJA/MANTENIMIENTO del origen deben conservarse como
+saldos iniciales documentados, sin inventar procesos, fechas ni responsables.
+
+CONSUMIBLES Y SOBRANTES
+Un consumible no genera obligación ni recordatorio de devolución. Puede regresar
+un sobrante sin usar, en buen estado, identificado por su entrega original.
+La columna detalle_devoluciones.sin_uso documenta esa condición. El movimiento
+RETURN aumenta disponible y reduce la salida neta consumido por esa cantidad;
+no genera saldo prestado. El laboratorio debe verificar las unidades recibidas.
+Se rechazan cantidades superiores a la entrega y la reincorporación de usados.
+
+CATÁLOGO Y ARCHIVOS
+Fuente de programas: https://unisangil.edu.co/oferta-academica/?nivel=pregrado
+scripts/legacy/catalog.json conserva sedes, laboratorio, fuente y códigos por sede.
+src/lib/security/permissions.ts centraliza las 59 claves de permisos.
+.local-import/legacy/inventario_revision.csv y usuarios_pendientes.csv son privados.
+scripts/legacy/review_legacy.py lee SQLite sin modificarla.
+scripts/legacy/import-base.ts importa la base aprobada; --apply es explícito.
+scripts/legacy/bootstrap-administrator.ts usa exclusivamente configuración local.
+
+VALIDACIÓN
+Prisma, TypeScript y ESLint correctos. Pruebas en PostgreSQL 17 aislado de perfiles
+pendientes, importación repetida, roles y permisos futuros, denegaciones explícitas,
+cuentas inactivas, devoluciones parciales, sobrantes sin usar y concurrencia.
+La base real está actualizada; /api/health devuelve ok. La base SQLite original
+se conserva sin modificaciones. No se creó un commit ni se publicó configuración
+personal ni credenciales en GitHub.
+
+Organización CRUD aplicada: 100 permisos activos agrupados en 27 secciones y
+cuatro operaciones independientes. Las acciones especiales conservan claves
+propias dentro de la operación correspondiente. Leer no implica escribir.
+Consultar documentation/PERMISOS_CRUD.txt para la matriz y las excepciones de
+historial inmutable. Las claves anteriores permanecen inactivas para trazabilidad.
+
+ACTUALIZACIÓN DEL PERFIL PERSONAL
+El usuario confirmó que su código de acceso corresponde a su cédula. Se ajustó
+el código de su cuenta y se guardó el teléfono proporcionado, conservando el UUID,
+los seis roles y la auditoría. Los valores personales no se incluyen en este documento.
+Los códigos institucionales heredados de otros perfiles se conservan hasta conocer
+sus cédulas reales; no se convierten automáticamente en identificaciones personales.
+
+Cédula como clave principal aplicada: consultar CAMBIO_CLAVE_USUARIOS.txt.
+
+Estructura general simplificada: 42 tablas, claves enteras consecutivas y
+operaciones numeradas. La cédula sigue siendo la clave de usuarios. La auditoría
+se consulta por vista_auditoria_legible. Ver BASE_DATOS_SENCILLA.txt.

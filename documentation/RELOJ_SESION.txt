@@ -1,0 +1,17 @@
+RELOJ Y EXTENSIÓN DE SESIÓN
+
+El contador forma parte de la cabecera compartida y permanece visible al desplazar la página. Usa el vencimiento real de PostgreSQL y una referencia de hora del servidor; no toma decisiones de autorización desde el reloj del navegador.
+
+Colores: verde por encima de 4 horas; azul hasta 1 hora; amarillo hasta 15 minutos; naranja hasta 5 minutos; rojo en los últimos 5 minutos. El texto HH:MM:SS acompaña al aro de progreso, sin parpadeos y respetando movimiento reducido.
+
+El aviso se abre automáticamente al entrar en los últimos 5 minutos. Extender sesión renueva otras 8 horas desde el momento de la petición. La operación comprueba el JWT, su prueba privada, la sesión vigente, la cuenta, los catálogos de identificación y la asignación de rol y alcance activos. No revive sesiones vencidas, cerradas o revocadas. Fuera de esa ventana devuelve el vencimiento vigente sin extenderlo.
+
+La renovación usa Auth.js para actualizar la cookie cifrada y PostgreSQL para actualizar el vencimiento, con auditoría AUTH_SESSION_EXTENDED. Un bloqueo por sesión evita acumular varias extensiones concurrentes. La fecha de inicio original y el rol no se modifican.
+
+Las pestañas se avisan mediante BroadcastChannel y un evento de almacenamiento local sin credenciales. Esos avisos solo provocan una consulta al servidor; no se confía en fechas enviadas por otra pestaña. También se comprueba la sesión cada minuto y al volver al navegador. Ninguna de esas consultas renueva PostgreSQL automáticamente. Una respuesta antigua no reemplaza una renovación reciente.
+
+Al llegar a cero se vuelve a consultar al servidor para recoger una eventual extensión de otra pestaña. Si la sesión ya no es válida se redirige al login. Un error de red muestra aviso y permite reintentar; la autorización del servidor sigue rechazando accesos vencidos. Este mecanismo es vencimiento de sesión, no bloqueo por inactividad ni guardado automático de formularios.
+
+Pruebas: npm run test:auth -- --clock --visual (o node scripts/db-auth-verify.mjs --clock --visual). Usa PostgreSQL y usuarios ficticios aislados. La revisión visual --clock sitúa una sesión ficticia en los últimos cuatro minutos sin cambiar datos de la base real.
+Las conexiones Prisma fijan timezone=UTC: el adaptador requiere esa zona para interpretar los instantes correctamente. La presentación de fechas sigue usando America/Bogota. No se reescribieron fechas históricas existentes como parte de este cambio.
+Aislamiento de pruebas: detener Next habitual antes de test:auth. El verificador aparta su caché .next/dev, genera los artefactos de prueba en una caché nueva y restaura la original al finalizar. Así no se reutilizan artefactos entre los puertos 3100 y 3000. El tick de un segundo del contador solo actualiza estado React; no compila ni consulta al servidor cada segundo.

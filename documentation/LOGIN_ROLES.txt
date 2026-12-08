@@ -1,0 +1,35 @@
+SICOPMT WEB — ROLES EN EL MISMO FORMULARIO DE LOGIN
+7 de diciembre de 2026
+
+FLUJO VIGENTE
+- Se mantienen visibles país, tipo de documento, número y contraseña.
+- Al escribir el documento se consulta la cuenta, considerando también país y tipo.
+  La consulta espera 450 ms y descarta respuestas de una identificación anterior.
+- Si no existe, se informa en el formulario. Si está inactiva o sin roles
+  disponibles, se informa que no está habilitada.
+- Una asignación disponible: no se muestra selector y se usa al iniciar sesión.
+- Varias asignaciones: se muestra Rol de acceso debajo de la contraseña.
+  Cada opción indica rol y sede/laboratorio; se debe elegir una.
+- Un solo botón Iniciar sesión envía documento, contraseña y selección.
+  Ya no hay otra pantalla ni un segundo paso visual después de la contraseña.
+
+La consulta previa de roles no requiere contraseña, por decisión funcional
+expresa del proyecto. Solo entrega existencia/disponibilidad y etiquetas de roles
+y alcance; no entrega nombre personal, correo, hash de contraseña ni permisos.
+Consultar una cuenta o elegir una opción no abre una sesión.
+
+VALIDACIÓN DEL SERVIDOR
+Al enviar se verifica nuevamente la contraseña y se consulta la lista actual
+de asignaciones. Se rechaza un rol ajeno, inactivo o retirado después de la consulta.
+Si hay varios roles y falta elección, no se elige automáticamente el primero.
+Si solo queda uno, el servidor puede resolverlo directamente.
+Solo se abre un contexto con el rol seleccionado y se consultan sus permisos.
+Se conserva la excepción de acceso_total expresamente asignada a la cuenta personal.
+
+La tabla accesos_pendientes se conserva como prueba interna, de un solo uso,
+entre los servicios del servidor. No se introduce otra pantalla ni se guarda
+la contraseña en el estado React o en campos ocultos del navegador.
+No se requieren migraciones nuevas; siguen siendo 59 tablas y 14 migraciones.
+
+Roles actuales: Administrador institucional, Administrador de sede, Laboratorista,
+Administrativo, Docente y Estudiante. Los permisos CRUD se asignan por separado.

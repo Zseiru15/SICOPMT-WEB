@@ -1,0 +1,128 @@
+SICOPMT WEB — ESTRUCTURA VIGENTE
+6 de diciembre de 2026
+
+CLAVES Y ORDEN
+Todas las tablas tienen las columnas de su PK al principio, tanto físicamente
+en PostgreSQL como en schema.prisma. En las PK compuestas se muestran primero
+todas sus columnas, en el orden de la clave. Sin UUID en las tablas de aplicación.
+
+sedes: codigo.
+laboratorios: sede_codigo + codigo; nombre único dentro de una sede.
+usuarios: pais_documento + tipo_documento + numero_documento.
+  País emisor del documento (CO por defecto), tipo CC por defecto. El número
+  se conserva como texto, con letras y ceros iniciales. La pantalla de login
+  todavía debe implementar estos campos y la verificación de contraseña.
+roles: codigo permanente ROL-001; clave identifica el tipo funcional previo.
+programas_academicos: codigo estable, que ya incluye la sede (YOPAL-53605).
+permisos: codigo CRUD (ejemplo prestamos.leer).
+categorias_recursos: codigo CAT-001; tipo conserva EQUIPO/CONSUMIBLE/EXTRA.
+subcategorias_recursos: codigo SUB-001, nombre editable dentro de la categoría.
+recursos: codigo global permanente; nombre puede repetirse.
+lotes_recursos: codigo_lote LOT-000001; fabricante en codigo_fabricante opcional.
+configuraciones: clave.
+rol_permisos: rol_codigo + permiso_codigo.
+usuario_rol_permisos: usuario_rol_id + permiso_codigo.
+usuario_programas: documento completo del usuario + programa_codigo.
+referencias_anteriores: entidad + referencia_anterior; tabla técnica de migración.
+Los procesos y eventos conservan su número consecutivo propio.
+Los consecutivos pueden presentar saltos; nunca deben utilizarse como conteo.
+
+UNIDADES, LOTES E INGRESOS
+recursos describe el elemento general. unidades_recursos identifica cada unidad
+física mediante UNI-000001, serial, código de barras o RFID opcionales.
+INDIVIDUAL exige unidad física; QUANTITY maneja cantidades sin unidad individual.
+existencias identifica recurso, laboratorio, lote y unidad cuando corresponda.
+Un equipo puede aparecer agrupado en la vista y conservar historial por unidad.
+Cada entrega, traslado, baja o mantenimiento identifica la existencia concreta.
+Traslado/baja/mantenimiento: una línea por existencia dentro de cada proceso.
+Una unidad no puede duplicarse simultáneamente ni registrarse como fracción.
+Trasladar conserva recurso, lote e identidad de unidad.
+
+El lote no pertenece a una ubicación permanente. Varios ingresos pueden referir
+al mismo lote, y ese lote puede distribuirse entre laboratorios. Cada ingreso
+se registra como movimiento ENTRY con fecha, cantidad, actor, contexto y
+existencia; las recepciones no se confunden con lotes nuevos.
+No se copian cantidades iniciales del lote como saldos: movimientos controlan stock.
+No se importó el inventario antiguo durante este cambio.
+
+VINCULACIONES Y SESIONES
+periodos_usuario_programa conserva etapas académicas. Fechas desconocidas de los
+registros migrados no se inventan. No son los semestres de duración del préstamo.
+Los permisos especiales pertenecen a una asignación concreta de rol y alcance.
+vista_permisos_contexto expone el rol y laboratorio/sede del contexto activo.
+El filtro de préstamos propios o del laboratorio se implementará en servidor
+al desarrollar las vistas: disponer de la estructura no implementa esos endpoints.
+Solo hay un contexto de rol activo por sesión. El cambio de rol cierra el anterior
+y abre otro; al cerrar/revocar sesión se cierra el abierto y queda evento de
+seguridad. Los contextos ya cerrados mantienen su hora original.
+
+IMÁGENES
+imagenes contiene bytes PostgreSQL bytea, formato, nombre original, fecha,
+documento completo del autor y tamaño calculado por la base. No usa Base64,
+compresión implícita de aplicación ni cifrado de archivos.
+Tablas imagenes_* enlazan usuarios, recursos, unidades, lotes, laboratorios,
+entregas, devoluciones, novedades, mantenimientos, bajas y traslados.
+Permiten reutilizar un archivo en varios registros y varias fotos por registro.
+Orden, descripción e imagen principal pertenecen al vínculo. Solo una principal
+por registro. Quitar un vínculo no borra el archivo; FK protege archivos asociados.
+El original almacenado no se sobrescribe: se carga otra imagen y cambia el vínculo.
+La interfaz de carga, validación real del formato, límites, miniaturas y acceso
+autorizado a imágenes quedan para la implementación de aplicación.
+
+MIGRACIONES Y VALIDACIÓN
+20261206000200_natural_keys_units_media transforma claves y añade el dominio.
+20261206000300_primary_keys_first reconstruye tablas preservando datos y reglas
+para situar la PK al principio. Ambas son transacciones completas.
+No editar migraciones aplicadas; usar nuevas migraciones para cambios futuros.
+Se prueba sobre copia restaurada, instalación vacía y consultas Prisma.
+Respaldo privado: .local-import/backups (no subir a Git).
+
+COMANDOS
+npm run db:verify:structure
+  Pruebas aisladas de migración, integridad, imágenes y Prisma; no altera la base real.
+npm run db:check
+  Verifica conexión y conteos.
+npm run db:verify
+  Verifica escritura/lectura en transacción revertida, sin datos de prueba permanentes.
+npm run db:export:schema
+  Regenera SQL de estructura sin datos personales.
+
+prisma/estructura-vacia.sql solamente sirve para una base vacía. Las migraciones
+anteriores conservan la evolución histórica; no describen por sí solas el estado final.
+
+
+SICOPMT WEB — CATÁLOGOS DE IDENTIFICACIÓN
+6 de diciembre de 2026
+
+paises
+  codigo varchar(2) PK, primera columna. Abreviatura ISO: CO, VE, EC, etc.
+  nombre varchar(100), obligatorio y editable.
+  activo boolean, true por defecto.
+
+tipos_documento
+  codigo varchar(20) PK, primera columna. Abreviatura: CC, CE, PAS, etc.
+  nombre varchar(120), obligatorio y editable.
+  nombre_corto varchar(80), etiqueta legible en selectores de ancho limitado.
+  activo boolean, true por defecto.
+
+No se agregan id ni abreviatura duplicados: codigo ya es la abreviatura y la PK.
+Los códigos son permanentes; nombres editables. FK impide borrar códigos usados.
+Usuarios mantiene su PK país + tipo + número y ahora sus dos primeros campos
+referencian los respectivos catálogos. Los registros de otros procesos siguen
+relacionados con el documento completo del usuario.
+
+La migración 20261206000400_document_catalogs carga las 249 opciones de países
+y territorios y los nueve tipos que ya usaba el login. No cambia documentos,
+datos personales, contraseñas, roles ni asignaciones existentes.
+
+El login consulta en servidor ambos catálogos activos mediante
+src/lib/identity/document-catalog.ts. Solo envía al navegador códigos y etiquetas.
+Las opciones ya no están duplicadas en un arreglo fijo de la interfaz.
+Colombia y CC son los valores iniciales cuando están disponibles. Al elegir un
+país diferente, se sugiere PAS si existe y está activo; las opciones se pueden
+seleccionar manualmente. Cambiar la selección no crea ni modifica usuarios.
+La autenticación continúa pendiente; la pantalla sigue siendo vista previa.
+
+Estructura vigente: 58 tablas de aplicación y 12 migraciones.
+El SQL de instalación vacía incluye estos dos catálogos públicos, sin usuarios.
+Las tablas de catálogos no requieren contraseñas ni credenciales especiales.

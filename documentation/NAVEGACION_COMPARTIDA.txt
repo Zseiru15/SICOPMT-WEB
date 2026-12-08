@@ -1,0 +1,20 @@
+NAVEGACIÓN Y ESTRUCTURA COMPARTIDA
+
+Las rutas privadas se agrupan en src/app/(sistema). El layout autentica la sesión y reutiliza AppShell: menú lateral, cabecera, cuenta, cierre de sesión, pie y contenido central (children). Las URLs /admin e /inicio no cambian. /mi-sesion muestra el contexto actual.
+
+src/lib/navigation.ts concentra las opciones del menú. Se filtran por el rol activo y los permisos de su contexto, sin sumar los permisos de otros roles. Un permiso CRUD habilita visibilidad del módulo, pero no concede otras operaciones. Las secciones aún no implementadas se muestran como pendientes, sin enlaces. Para habilitar una, agregar su href al registro y crear su página dentro del grupo.
+
+La visibilidad del menú no constituye autorización. Toda nueva página, consulta y acción debe validar en servidor permisos específicos, alcance y propiedad de los registros. El layout no sustituye esos controles, porque Next conserva los layouts al navegar. requireSession utiliza cache de React solo para deduplicar dentro de la petición.
+
+El menú puede contraerse en escritorio. En móvil se abre como panel con cierre por Escape, control de foco y fondo inerte. Inicio y Mi sesión usan el mismo layout. Los indicadores administrativos siguen utilizando consultas reales con permisos y alcance de sede; no se incluyen estadísticas simuladas.
+
+ÁREAS PRINCIPALES
+El menú muestra Inicio, Inventario, Préstamos, Administración, Control y Mi sesión según el acceso disponible. Cada área abre /areas/[area] y presenta sus módulos como tarjetas. getNavigationAreas es el registro común para filtrar tanto el menú como la página del área; si no hay módulos autorizados se oculta el área y su URL responde con no encontrado. Las tarjetas pendientes no son enlaces. Para agregar módulos se modifica el registro, sin ampliar el menú principal.
+
+La sesión muestra su consecutivo; el contexto se explica dentro del detalle de auditoría. Ambos identificadores se conservan en la base sin cambios.
+
+INVENTARIO Y PRÉSTAMOS
+Inventario agrupa recursos, existencias, lotes, clasificación, mantenimientos, traslados, bajas y movimientos. Préstamos agrupa solicitudes, entregas, devoluciones y novedades. Cada opción conserva sus permisos independientes. La implementación de los formularios y acciones está pendiente; las tarjetas se identifican como Próximamente. La desactivación lógica del recurso y la baja de existencias son procesos distintos; la navegación no modifica su información ni su historial.
+
+VISTA DIRECTA DE INVENTARIO
+/areas/inventario abre directamente un listado paginado de recursos con resumen general, búsqueda, categoría, activo/inactivo y disponibilidad. Los filtros se conservan en la URL; no cambian los totales del resumen del alcance. La lectura requiere recursos.leer; las existencias requieren existencias.leer. El alcance se aplica en servidor a sede y laboratorio; solo el administrador institucional global consulta todo el catálogo. Cada fila ofrece detalle de solo lectura y muestra las acciones pendientes según su permiso específico. No se implementan escrituras ni cambios de estados en esta vista.

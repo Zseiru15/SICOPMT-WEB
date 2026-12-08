@@ -1,0 +1,222 @@
+SICOPMT WEB — PERMISOS POR SECCIÓN Y OPERACIÓN CRUD
+
+100 permisos activos en 27 secciones.
+Cada permiso es independiente. Leer no concede escritura ni acciones especiales.
+Los permisos se aplican al rol activo y a su ámbito, con excepciones por asignación.
+La comprobación deberá hacerse en cada petición del servidor además de la interfaz.
+La interfaz de administración y los servicios de autenticación siguen pendientes.
+
+ELIMINAR: desactivar o anular conservando trazabilidad; no implica DELETE físico.
+Historial inmutable: auditoría, logs y movimientos solo se consultan por usuarios.
+Sus registros los generan los servicios. Las entregas/devoluciones ya confirmadas
+no se reescriben: las correcciones deberán registrarse como eventos adicionales.
+Las cuatro columnas se muestran en todas las secciones; una operación inexistente
+se representa como NO APLICA y no crea una autorización de borrado histórico.
+
+Ejemplo de solo lectura: recursos.leer=SI; recursos.crear=NO;
+recursos.actualizar=NO; recursos.eliminar=NO. No se aplican comodines.
+Ejemplo de acción especial independiente: prestamos.actualizar.aprobar.
+Conceder prestamos.actualizar no concede automáticamente aprobar préstamos.
+
+MATRIZ Y CLAVES
+
+Usuarios (usuarios)
+----------------------------------------
+CREAR: usuarios.crear
+LEER: usuarios.leer
+ACTUALIZAR: usuarios.actualizar
+ELIMINAR: usuarios.eliminar
+
+Roles (roles)
+----------------------------------------
+CREAR: roles.crear
+LEER: roles.leer
+ACTUALIZAR: roles.actualizar, roles.actualizar.asignar
+ELIMINAR: roles.eliminar
+
+Permisos (permisos)
+----------------------------------------
+CREAR: permisos.crear
+LEER: permisos.leer
+ACTUALIZAR: permisos.actualizar
+ELIMINAR: permisos.eliminar
+
+Sedes (sedes)
+----------------------------------------
+CREAR: sedes.crear
+LEER: sedes.leer
+ACTUALIZAR: sedes.actualizar
+ELIMINAR: sedes.eliminar
+
+Laboratorios (laboratorios)
+----------------------------------------
+CREAR: laboratorios.crear
+LEER: laboratorios.leer
+ACTUALIZAR: laboratorios.actualizar
+ELIMINAR: laboratorios.eliminar
+
+Programas académicos (programas)
+----------------------------------------
+CREAR: programas.crear
+LEER: programas.leer
+ACTUALIZAR: programas.actualizar
+ELIMINAR: programas.eliminar
+
+Categorías de recursos (categorias)
+----------------------------------------
+CREAR: categorias.crear
+LEER: categorias.leer
+ACTUALIZAR: categorias.actualizar
+ELIMINAR: categorias.eliminar
+
+Subcategorías de recursos (subcategorias)
+----------------------------------------
+CREAR: subcategorias.crear
+LEER: subcategorias.leer
+ACTUALIZAR: subcategorias.actualizar
+ELIMINAR: subcategorias.eliminar
+
+Recursos (recursos)
+----------------------------------------
+CREAR: recursos.crear
+LEER: recursos.leer
+ACTUALIZAR: recursos.actualizar
+ELIMINAR: recursos.eliminar
+
+Lotes (lotes)
+----------------------------------------
+CREAR: lotes.crear
+LEER: lotes.leer
+ACTUALIZAR: lotes.actualizar
+ELIMINAR: lotes.eliminar
+
+Existencias (existencias)
+----------------------------------------
+CREAR: NO APLICA
+LEER: existencias.leer
+ACTUALIZAR: existencias.actualizar.ajustar
+ELIMINAR: NO APLICA
+
+Movimientos de inventario (movimientos)
+----------------------------------------
+CREAR: NO APLICA
+LEER: movimientos.leer
+ACTUALIZAR: NO APLICA
+ELIMINAR: NO APLICA
+
+Préstamos (prestamos)
+----------------------------------------
+CREAR: prestamos.crear
+LEER: prestamos.leer, prestamos.leer.propios, prestamos.leer.laboratorio
+ACTUALIZAR: prestamos.actualizar, prestamos.actualizar.aprobar, prestamos.actualizar.agregar_elementos
+ELIMINAR: prestamos.eliminar
+
+Entregas (entregas)
+----------------------------------------
+CREAR: entregas.crear
+LEER: entregas.leer
+ACTUALIZAR: NO APLICA
+ELIMINAR: NO APLICA
+
+Devoluciones (devoluciones)
+----------------------------------------
+CREAR: devoluciones.crear, devoluciones.crear.sobrantes
+LEER: devoluciones.leer
+ACTUALIZAR: NO APLICA
+ELIMINAR: NO APLICA
+
+Novedades (novedades)
+----------------------------------------
+CREAR: novedades.crear
+LEER: novedades.leer
+ACTUALIZAR: novedades.actualizar, novedades.actualizar.resolver
+ELIMINAR: novedades.eliminar
+
+Traslados (traslados)
+----------------------------------------
+CREAR: traslados.crear
+LEER: traslados.leer
+ACTUALIZAR: traslados.actualizar, traslados.actualizar.despachar, traslados.actualizar.recibir
+ELIMINAR: traslados.eliminar
+
+Bajas (bajas)
+----------------------------------------
+CREAR: bajas.crear
+LEER: bajas.leer
+ACTUALIZAR: bajas.actualizar
+ELIMINAR: bajas.eliminar
+
+Mantenimientos (mantenimientos)
+----------------------------------------
+CREAR: mantenimientos.crear
+LEER: mantenimientos.leer
+ACTUALIZAR: mantenimientos.actualizar
+ELIMINAR: mantenimientos.eliminar
+
+Alertas (alertas)
+----------------------------------------
+CREAR: alertas.crear
+LEER: alertas.leer
+ACTUALIZAR: alertas.actualizar
+ELIMINAR: alertas.eliminar
+
+Notificaciones (notificaciones)
+----------------------------------------
+CREAR: notificaciones.crear
+LEER: notificaciones.leer
+ACTUALIZAR: notificaciones.actualizar, notificaciones.actualizar.configurar
+ELIMINAR: notificaciones.eliminar
+
+Auditoría (auditoria)
+----------------------------------------
+CREAR: NO APLICA
+LEER: auditoria.leer
+ACTUALIZAR: NO APLICA
+ELIMINAR: NO APLICA
+
+Logs técnicos (logs_tecnicos)
+----------------------------------------
+CREAR: NO APLICA
+LEER: logs_tecnicos.leer
+ACTUALIZAR: NO APLICA
+ELIMINAR: NO APLICA
+
+Historial de seguridad (seguridad)
+----------------------------------------
+CREAR: seguridad.crear.recuperacion_asistida
+LEER: seguridad.leer, seguridad.leer.propios, seguridad.leer.usuarios
+ACTUALIZAR: NO APLICA
+ELIMINAR: NO APLICA
+
+Sesiones (sesiones)
+----------------------------------------
+CREAR: NO APLICA
+LEER: sesiones.leer
+ACTUALIZAR: NO APLICA
+ELIMINAR: sesiones.eliminar
+
+Configuración institucional (configuracion)
+----------------------------------------
+CREAR: configuracion.crear
+LEER: configuracion.leer
+ACTUALIZAR: configuracion.actualizar
+ELIMINAR: configuracion.eliminar
+
+Reportes (reportes)
+----------------------------------------
+CREAR: reportes.crear
+LEER: reportes.leer, reportes.leer.exportar
+ACTUALIZAR: NO APLICA
+ELIMINAR: NO APLICA
+
+MIGRACIÓN APLICADA
+20261205000600_crud_permissions conserva las claves antiguas inactivas y sus
+referencias; traduce los permisos de rol y las excepciones, conservando las
+denegaciones. El acceso total autorizado de la cuenta personal cubre el nuevo
+catálogo y futuros permisos, siempre sujeto a cuenta/sesión/contexto vigentes.
+La vista SQL filtra activo=true. No usar claves anteriores para nuevas asignaciones.
+
+IMPLEMENTACIÓN COMPARTIDA
+src/lib/security/permissions.ts: definiciones, secciones, operaciones y matriz.
+Tabla permisos: seccion, operacion y accion_especifica permiten agrupar sin
+interpretar textos descriptivos. Una restricción SQL valida las claves activas.

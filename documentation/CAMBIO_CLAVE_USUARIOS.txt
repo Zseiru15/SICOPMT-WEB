@@ -1,0 +1,43 @@
+ESTADO VIGENTE: consultar CLAVES_UNIDADES_IMAGENES.txt y ESTRUCTURA_BD.txt.
+Las secciones que siguen conservan decisiones históricas previas.
+
+SICOPMT WEB — CÉDULA COMO CLAVE PRINCIPAL DE USUARIOS
+
+CAMBIO APLICADO
+El usuario confirmó que los códigos del sistema anterior contienen las cédulas.
+Se verificaron 15 valores numéricos únicos. La tabla usuarios utiliza cedula
+varchar(30) como clave primaria obligatoria. Se retiraron id y codigo.
+No se inventaron identificaciones ni se separaron usuarios a una tabla pendiente.
+Las cuentas siguen sin acceso hasta establecer contraseña y completar autenticación.
+
+RELACIONES E HISTORIAL
+28 referencias se migraron a cédula, conservando los roles, programas, sesiones
+y demás relaciones. Sus columnas terminan en _cedula para evitar ambigüedad.
+La auditoría mantiene sus eventos originales. La tabla de equivalencias
+usuarios_identificadores_anteriores conserva únicamente los UUID ya existentes
+para resolver sus referencias históricas; no genera UUID para usuarios nuevos.
+vista_auditoria_usuarios permite consultar la cédula actual del usuario objeto
+de un evento antiguo sin reescribir su detalle o sus fechas.
+auditoria.entidad_id admite claves de texto para usuarios y UUID de otros dominios.
+
+VERIFICACIÓN
+15 usuarios, 15 cédulas únicas, 20 asignaciones de rol, 14 vinculaciones de
+programa, 15 equivalencias históricas y ninguna auditoría de usuario sin resolver.
+Se conservaron los seis roles, el acceso total y los contactos de la cuenta personal.
+No se incorporan datos personales a esta documentación.
+Migración: 20261205000700_user_document_primary_key, octava del proyecto.
+Se creó un respaldo previo. Las pruebas en PostgreSQL temporal verificaron una
+migración con roles, sesión y auditoría preexistentes; la importación es idempotente
+y siguen funcionando permisos, préstamos, devoluciones y concurrencia.
+La comprobación Prisma posterior en la base real hizo escritura, lectura y rollback.
+
+REGLAS PARA NUEVOS REGISTROS
+Registrar la cédula real como texto, conservando posibles ceros iniciales.
+No crear identificaciones ficticias ni otra columna con el mismo dato.
+El código de origen solo se conserva como dato histórico de procedencia.
+Importadores y configuración personal buscan al usuario por documentNumber,
+que Prisma mapea a cedula. Los identificadores de préstamos, recursos, sesiones,
+roles y demás entidades no cambiaron en esta tarea.
+
+Actualización general: las demás tablas también usan consecutivos numéricos.
+El mapa histórico se unificó en referencias_anteriores. Consultar BASE_DATOS_SENCILLA.txt.

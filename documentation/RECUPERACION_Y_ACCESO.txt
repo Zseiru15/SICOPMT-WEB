@@ -1,0 +1,16 @@
+RECUPERACIÓN DE CONTRASEÑA Y ACCESO DEL NAVEGADOR
+
+El login incluye un enlace a /recuperar-contrasena y una opción independiente para restablecer el acceso guardado en ese navegador. Si ya hay una sesión activa, se presenta Continuar o restablecer el acceso en lugar de redirigir automáticamente. La limpieza cancela el acceso pendiente, cierra la sesión reconocida mediante Auth.js y elimina solo cookies de autenticación del sistema (incluidos fragmentos y prefijos seguros), sin tocar otros datos del navegador ni sesiones de otros dispositivos. Si falla la base, limpia las cookies y avisa que no pudo confirmar el cierre del servidor.
+
+La recuperación por EMAIL exige país, tipo, documento y correo coincidentes con una cuenta habilitada y con contraseña. No permite activar usuarios pendientes. La respuesta pública no confirma si existe una cuenta. Máximo 3 solicitudes por identificación en 15 minutos, coordinadas mediante un bloqueo y auditoría persistente.
+
+El enlace usa un token aleatorio de 32 bytes, válido 30 minutos y de un solo uso. Solo se guarda su SHA-256. El token viaja en el fragmento # de la URL para no aparecer en los registros HTTP del servidor. La base del enlace procede de RECOVERY_BASE_URL, nunca del encabezado Host de la petición. SMTP usa TLS y valida certificados. No se muestran tokens, contraseñas ni credenciales en registros.
+
+El cambio exige la misma política de contraseña del sistema y Argon2id. Revalida cuenta y correo, bloquea los registros para impedir consumos concurrentes e invalida todas las sesiones, contextos y accesos pendientes de esa cuenta. No afecta sesiones de otras personas. Se registra PASSWORD_RESET_EMAIL en auditoría y PASSWORD_RESET con método EMAIL en seguridad. Cambiar el correo invalida enlaces anteriores. Un fallo de entrega revoca el enlace nuevo; un envío exitoso revoca los anteriores.
+
+CUENTA DE PRUEBAS
+scripts/configure-test-mail.mjs prepara una cuenta Ethereal; las credenciales quedan únicamente en .env y .local-import/mail-test-account.json (excluidos de Git). SMTP_TEST_MODE=true indica que los mensajes se capturan en el buzón de pruebas: no se entregan al correo institucional. Se puede consultar el buzón con las credenciales locales; .local-import/mail-test-preview.txt conserva el enlace privado al último mensaje capturado. Ese enlace y las credenciales no deben publicarse.
+
+Para el correo real, configurar SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, SMTP_TEST_MODE=false y RECOVERY_BASE_URL con la URL HTTPS definitiva. La recuperación asistida se solicita al administrador; su vista administrativa no está implementada en este cambio.
+
+Verificación: test:auth -- --recovery --visual utiliza usuarios y PostgreSQL temporales. Las pruebas de recuperación simulan la entrega en memoria; no envían correos reales ni cambian contraseñas del usuario propietario.
