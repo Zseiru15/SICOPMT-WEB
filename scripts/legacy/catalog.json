@@ -1,0 +1,161 @@
+{
+  "institution": "UNISANGIL",
+  "source": "https://unisangil.edu.co/oferta-academica/?nivel=pregrado",
+  "reviewedOn": "2026-12-05",
+  "sites": [
+    {
+      "code": "YOPAL",
+      "name": "UNISANGIL Yopal",
+      "city": "Yopal"
+    },
+    {
+      "code": "SAN_GIL",
+      "name": "UNISANGIL San Gil",
+      "city": "San Gil"
+    },
+    {
+      "code": "CHIQUINQUIRA",
+      "name": "UNISANGIL Chiquinquirá",
+      "city": "Chiquinquirá"
+    }
+  ],
+  "programs": [
+    [
+      "SAN_GIL",
+      "11001",
+      "Administración de Empresas"
+    ],
+    [
+      "SAN_GIL",
+      "15683",
+      "Contaduría Pública"
+    ],
+    [
+      "SAN_GIL",
+      "19470",
+      "Tecnología en Gestión de Empresas de Economía Solidaria"
+    ],
+    [
+      "SAN_GIL",
+      "4350",
+      "Ingeniería de Sistemas"
+    ],
+    [
+      "SAN_GIL",
+      "4489",
+      "Ingeniería en Mantenimiento"
+    ],
+    [
+      "SAN_GIL",
+      "20914",
+      "Enfermería"
+    ],
+    [
+      "SAN_GIL",
+      "106903",
+      "Licenciatura en Educación Infantil"
+    ],
+    [
+      "SAN_GIL",
+      "3835",
+      "Derecho"
+    ],
+    [
+      "SAN_GIL",
+      "11950",
+      "Psicología (Convenio UNAB)"
+    ],
+    [
+      "YOPAL",
+      "53406",
+      "Administración de Empresas"
+    ],
+    [
+      "YOPAL",
+      "5394",
+      "Contaduría Pública"
+    ],
+    [
+      "YOPAL",
+      "19470",
+      "Tecnología en Gestión de Empresas de Economía Solidaria"
+    ],
+    [
+      "YOPAL",
+      "53604",
+      "Ingeniería Agrícola"
+    ],
+    [
+      "YOPAL",
+      "18874",
+      "Ingeniería Ambiental"
+    ],
+    [
+      "YOPAL",
+      "7915",
+      "Ingeniería de Sistemas"
+    ],
+    [
+      "YOPAL",
+      "53605",
+      "Ingeniería Electrónica"
+    ],
+    [
+      "YOPAL",
+      "4489",
+      "Ingeniería en Mantenimiento"
+    ],
+    [
+      "YOPAL",
+      "54296",
+      "Enfermería"
+    ],
+    [
+      "YOPAL",
+      "106903",
+      "Licenciatura en Educación Infantil"
+    ],
+    [
+      "YOPAL",
+      "20837",
+      "Derecho (Convenio UNAB)"
+    ],
+    [
+      "YOPAL",
+      "105646",
+      "Psicología (Convenio UNAB)"
+    ],
+    [
+      "CHIQUINQUIRA",
+      "109166",
+      "Administración de Empresas"
+    ],
+    [
+      "CHIQUINQUIRA",
+      "109359",
+      "Contaduría Pública"
+    ],
+    [
+      "CHIQUINQUIRA",
+      "19470",
+      "Tecnología en Gestión de Empresas de Economía Solidaria"
+    ],
+    [
+      "CHIQUINQUIRA",
+      "7745",
+      "Ingeniería de Sistemas"
+    ],
+    [
+      "CHIQUINQUIRA",
+      "106689",
+      "Derecho"
+    ]
+  ],
+  "laboratories": [
+    {
+      "siteCode": "YOPAL",
+      "code": "LAB_ELECTRONICA",
+      "name": "Laboratorio de Electrónica"
+    }
+  ]
+}
