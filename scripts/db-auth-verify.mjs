@@ -17,6 +17,7 @@ try{
  if(!process.argv.includes('--inventory-write-only')){const core=run(process.execPath,['--conditions=react-server','--import','tsx','scripts/auth-integration.ts']);console.log(core.stdout.trim());}
  if(process.argv.includes('--inventory-write')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-write-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory-operations')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-operations-integration.ts']).stdout.trim());
+ if(process.argv.includes('--inventory-details')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-details-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-fixture.ts']).stdout.trim());
  const runningDev=await stat(path.join(devCache,'lock')).then(()=>true,()=>false);
  assert.equal(runningDev,false,'Detén el servidor habitual de Next.js antes de ejecutar las pruebas.');
@@ -72,7 +73,7 @@ try{
   await writeFile('.local-import/auth-visual-ready','ready');
   const visualClock=process.argv.includes('--clock')?new Client({connectionString:env.DATABASE_URL}):null;
   if(visualClock) await visualClock.connect();let clockPrepared=false;
-  try { for(let i=0;i<(process.argv.includes("--inventory-operations")?600:240);i++){
+  try { for(let i=0;i<((process.argv.includes("--inventory-operations")||process.argv.includes("--inventory-details"))?600:240);i++){
    if(visualClock && !clockPrepared) { const changed=await visualClock.query("UPDATE sesiones SET expira_en=now()+interval '4 minutes' WHERE fin IS NULL AND revocada_en IS NULL AND usuario_documento='9900000001' RETURNING id");if(changed.rowCount) {clockPrepared=true;console.log('Sesión visual ficticia situada en los últimos 4 minutos.');} }
    if(visualClock) {
     let command=null;try {command=JSON.parse(await readFile('.local-import/auth-clock-command','utf8'));}catch{}
