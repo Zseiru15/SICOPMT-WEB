@@ -1,10 +1,8 @@
-import 'dotenv/config';import assert from'node:assert/strict';import{Client}from'pg';import{randomBytes}from'node:crypto';import{spawn,spawnSync}from'node:child_process';import{mkdtemp,writeFile,rm,open,readFile,rename,stat}from'node:fs/promises';import path from'node:path';import os from'node:os';
+import 'dotenv/config';import assert from'node:assert/strict';import{Client}from'pg';import{randomBytes}from'node:crypto';import{spawn,spawnSync}from'node:child_process';import{mkdtemp,writeFile,rm,open,readFile,stat}from'node:fs/promises';import path from'node:path';import os from'node:os';
 const bin='C:\\Program Files\\PostgreSQL\\17\\bin',port=55439,webPort=3100;
 const dir=await mkdtemp(path.join(os.tmpdir(),'sicopmt-auth-')),data=path.join(dir,'data'),password=randomBytes(24).toString('hex');let started=false,web;
-const projectRoot=path.resolve('.'),devCache=path.resolve('.next/dev'),savedCache=path.join(dir,'normal-next-cache'),testCache=path.join(dir,'test-next-cache');
-if(!devCache.startsWith(projectRoot+path.sep)||path.dirname(savedCache)!==dir||path.dirname(testCache)!==dir)throw Error('Unsafe cache paths');
-let cacheIsolated=false,hadNormalCache=false;
-const env={...process.env,PGHOST:'127.0.0.1',PGPORT:String(port),PGUSER:'auth_test',PGPASSWORD:password,DATABASE_URL:`postgresql://auth_test:${password}@127.0.0.1:${port}/sicopmt_auth_test`,AUTH_SECRET:randomBytes(32).toString('base64url'),AUTH_URL:`http://127.0.0.1:${webPort}`,AUTH_TRUST_HOST:'true'};
+const devCache=path.resolve('.next/dev');
+const env={...process.env,SICOPMT_TEST_SERVER:'1',PGHOST:'127.0.0.1',PGPORT:String(port),PGUSER:'auth_test',PGPASSWORD:password,DATABASE_URL:`postgresql://auth_test:${password}@127.0.0.1:${port}/sicopmt_auth_test`,AUTH_SECRET:randomBytes(32).toString('base64url'),AUTH_URL:`http://127.0.0.1:${webPort}`,AUTH_TRUST_HOST:'true'};
 const run=(exe,args,e=env)=>{const r=spawnSync(exe,args,{env:e,encoding:'utf8',windowsHide:true,timeout:60000});assert.equal(r.status,0,`Comando de verificación: ${path.basename(exe)}: ${r.stderr}`);return r;};
 const pg=(name,args)=>run(path.join(bin,name+'.exe'),args);
 const base=`http://127.0.0.1:${webPort}`;const jar=new Map();
@@ -16,13 +14,13 @@ try{
  pg('pg_ctl',['-D',data,'-l',path.join(dir,'postgres.log'),'-o',`-p ${port} -h 127.0.0.1`,'-w','start']);started=true;
  const admin=new Client({host:'127.0.0.1',port,user:'auth_test',password,database:'postgres'});await admin.connect();await admin.query('CREATE DATABASE sicopmt_auth_test');await admin.end();
  run(process.execPath,['node_modules/prisma/build/index.js','migrate','deploy']);
- const core=run(process.execPath,['--conditions=react-server','--import','tsx','scripts/auth-integration.ts']);console.log(core.stdout.trim());
+ if(!process.argv.includes('--inventory-write-only')){const core=run(process.execPath,['--conditions=react-server','--import','tsx','scripts/auth-integration.ts']);console.log(core.stdout.trim());}
+ if(process.argv.includes('--inventory-write')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-write-integration.ts']).stdout.trim());
+ if(process.argv.includes('--inventory-operations')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-operations-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-fixture.ts']).stdout.trim());
  const runningDev=await stat(path.join(devCache,'lock')).then(()=>true,()=>false);
  assert.equal(runningDev,false,'Detén el servidor habitual de Next.js antes de ejecutar las pruebas.');
- hadNormalCache=await stat(devCache).then(()=>true,()=>false);
- if(hadNormalCache)await rename(devCache,savedCache);
- cacheIsolated=true;
+ await writeFile('tsconfig.auth-test.json',JSON.stringify({extends:'./tsconfig.json',include:['next-env.d.ts','src/**/*.ts','src/**/*.tsx','scripts/**/*.ts','.next-auth-test/types/**/*.ts','.next-auth-test/dev/types/**/*.ts'],exclude:['node_modules','.next']},null,2)+'\n');
  const log=await open(path.join(dir,'next.log'),'w');web=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port',String(webPort)],{env,windowsHide:true,stdio:['ignore',log.fd,log.fd]});await log.close();
  let ready=false;
  for(let i=0;i<60;i++){if(web.exitCode!==null)throw Error('El servidor de prueba no inició; comprobar que Next.js esté detenido.');try{const r=await fetch(base+'/api/health');if(r.ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}
@@ -74,7 +72,7 @@ try{
   await writeFile('.local-import/auth-visual-ready','ready');
   const visualClock=process.argv.includes('--clock')?new Client({connectionString:env.DATABASE_URL}):null;
   if(visualClock) await visualClock.connect();let clockPrepared=false;
-  try { for(let i=0;i<240;i++){
+  try { for(let i=0;i<(process.argv.includes("--inventory-operations")?600:240);i++){
    if(visualClock && !clockPrepared) { const changed=await visualClock.query("UPDATE sesiones SET expira_en=now()+interval '4 minutes' WHERE fin IS NULL AND revocada_en IS NULL AND usuario_documento='9900000001' RETURNING id");if(changed.rowCount) {clockPrepared=true;console.log('Sesión visual ficticia situada en los últimos 4 minutos.');} }
    if(visualClock) {
     let command=null;try {command=JSON.parse(await readFile('.local-import/auth-clock-command','utf8'));}catch{}
@@ -90,10 +88,6 @@ try{
  try{await writeFile('.local-import/auth-test-last.log',await readFile(path.join(dir,'next.log'),'utf8'));}catch{}
  if(web?.pid&&web.exitCode===null)spawnSync('taskkill.exe',['/PID',String(web.pid),'/T','/F'],{windowsHide:true,encoding:'utf8',timeout:15000});
  if(started)pg('pg_ctl',['-D',data,'-m','fast','-w','stop']);
- if(cacheIsolated){
-  if(await stat(devCache).then(()=>true,()=>false))await rename(devCache,testCache);
-  if(hadNormalCache)await rename(savedCache,devCache);
-  console.log('Caché habitual de Next.js restaurada; artefactos de prueba separados.');
- }
+ console.log('Servidor de prueba aislado en .next-auth-test; caché habitual sin modificar.');
  const resolved=path.resolve(dir);if(path.dirname(resolved)!==path.resolve(os.tmpdir())||!path.basename(resolved).startsWith('sicopmt-auth-'))throw Error('Unsafe cleanup');await rm(resolved,{recursive:true,force:true});
 }

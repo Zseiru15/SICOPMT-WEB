@@ -46,3 +46,9 @@ next-env.d.ts
 
 # Datos locales de revisión/importación (incluyen información personal)
 /.local-import/
+
+# Compilación aislada del servidor de pruebas
+/.next-auth-test/
+
+# Configuración TypeScript generada solo para pruebas
+/tsconfig.auth-test.json
