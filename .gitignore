@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Plantilla sin secretos y cliente Prisma generado
+!.env.example
+/src/generated/prisma/
+
+# Datos locales de revisión/importación (incluyen información personal)
+/.local-import/
