@@ -1,4 +1,6 @@
 import "server-only";
+import { inventoryIndicators } from "@/lib/inventory/indicators";
+import { inventoryIndicatorDates } from "@/lib/inventory/indicator-dates";
 import { ActiveFilters, type ActiveFilter } from "@/components/ui/active-filters";
 import { InventoryTransferInbox } from "./inventory-transfer-inbox";
 import { InventoryRegistration } from "./inventory-registration";
@@ -71,12 +73,15 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  const pageSize = [20,50,100].includes(requestedSize) ? requestedSize : 20;
  const pages = Math.max(1,Math.ceil(matched/pageSize)); const requested = Number(first(filters.pagina));
  const page = Math.min(pages,Number.isSafeInteger(requested) && requested > 0 ? requested : 1);
+ const indicatorNow=new Date();
  const resources = await db.resource.findMany({ where, orderBy: [{ name: "asc" }, { code: "asc" }], take: pageSize, skip: (page-1)*pageSize,
   include: { categorias_recursos: { select: { name: true } }, subcategorias_recursos_recursos_subcategoria_codigoTosubcategorias_recursos: { select: { name: true } }, existencias: { where: stockRead ? scope : { id: -1 }, select: { available: true, laboratorySiteCode: true, laboratorios: { select: { name: true } } }, orderBy: { id: "asc" } } } });
+ const indicatorDates=await inventoryIndicatorDates(db,resources.filter(resource=>resource.active).map(resource=>resource.code),scope,stockRead,permissions.has("lotes.leer"));
  const rows: InventoryRow[] = resources.map(resource => ({
   code: resource.code, name: resource.name, category: resource.categorias_recursos.name, active: resource.active, unit: resource.unit,
   available: stockRead ? resource.existencias.reduce((sum,stock) => sum + Number(stock.available),0) : null,
   locations: [...new Set(resource.existencias.map(stock => `${stock.laboratorios.name} · ${stock.laboratorySiteCode}`))],
+  attention: inventoryIndicators({active:resource.active,available:stockRead?resource.existencias.reduce((sum,stock)=>sum+Number(stock.available),0):null,minimumStock:resource.minimumStock===null?null:Number(resource.minimumStock),expiresAt:resource.expiresAt?.toISOString().slice(0,10),maintenanceDueAt:resource.maintenanceDueAt?.toISOString(),...indicatorDates.get(resource.code)},indicatorNow),
   brand: resource.brand, trackingLabel: resource.tracking === "INDIVIDUAL" ? "Individual" : "Por cantidad",
  }));
  const paginationFilters: Record<string,string> = {};
@@ -101,6 +106,7 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  <section className={styles.panel} aria-labelledby="inventory-list-title"><div className={styles.listHeading}><div><h2 id="inventory-list-title">Listado de recursos</h2><p role="status">{matched} {matched === 1 ? "recurso encontrado" : "recursos encontrados"}{total !== matched ? ` de ${total} en este alcance` : ""}</p></div><InventoryRegistration /></div>
  <form action="/areas/inventario" className={styles.filters}><input type="hidden" name="porPagina" value={pageSize} /><InventoryLocationFilters key={`${selectedSite}:${selectedLaboratory}`} sites={sites} laboratories={laboratories} showSites={global} showLaboratories={!assignment.laboratoryCode} selectedSite={selectedSite} selectedLaboratory={selectedLaboratory} /><TextField id="inventory-search" name="q" label="Buscar recurso" placeholder="Código, nombre, marca o serie" defaultValue={q} maxLength={180} /><SelectField id="inventory-category" name="categoria" label="Categoría" defaultValue={kind}><option value="">Todas las categorías</option><option value="EQUIPO">Equipos</option><option value="CONSUMIBLE">Consumibles</option><option value="EXTRA">Extras</option></SelectField><SelectField id="inventory-status" name="estado" label="Estado" defaultValue={status}><option value="">Todos los estados</option><option value="activo">Activo</option><option value="inactivo">Inactivo</option></SelectField>{stockRead && <SelectField id="inventory-availability" name="disponibilidad" label="Existencias" defaultValue={availability}><option value="">Todas</option><option value="disponible">Con disponibilidad</option><option value="prestado">En préstamo</option><option value="mantenimiento">En mantenimiento</option></SelectField>}<div className={styles.filterActions}><Button type="submit">Filtrar</Button><Link prefetch={false} href={clearHref}>Limpiar</Link></div></form>
  <ActiveFilters pathname="/areas/inventario" filters={activeFilters} pageSize={pageSize} />
+ <p className={styles.note} style={{paddingInline:"1.5rem"}}>Indicadores: vencimientos hasta 30 días y mantenimientos hasta 7 días. {rows.filter(row=>row.attention.length).length} recursos con avisos en esta página. Las fechas de lotes y unidades consideran existencias vigentes; las bajas y consumos no generan esos avisos.</p>
  <InventoryTable rows={rows} hasFilters={conditions.length > 1 || locationFiltered} stockRead={stockRead} historyRead={stockRead && permissions.has("movimientos.leer")} actions={{ edit: permissions.has("recursos.actualizar"), deactivate: permissions.has("recursos.eliminar"), maintenance: stockRead && permissions.has("mantenimientos.crear"), finish: stockRead && permissions.has("mantenimientos.leer") && permissions.has("mantenimientos.actualizar"), retire: stockRead && permissions.has("bajas.crear"), transfer: stockRead && permissions.has("traslados.crear") && permissions.has("traslados.actualizar.despachar") }} />
  <Pagination pathname="/areas/inventario" filters={paginationFilters} page={page} pages={pages} pageSize={pageSize} total={matched} /></section></>;
 }

@@ -1,0 +1,16 @@
+INDICADORES DE ATENCIÓN DEL INVENTARIO
+
+El listado y el detalle de existencias usan las mismas reglas y muestran icono, texto y color. No dependen exclusivamente del color.
+
+Existencias: sin disponibilidad cuando el saldo disponible es cero; existencias bajas cuando el saldo es positivo y menor o igual al mínimo configurado. El mínimo se compara con la disponibilidad dentro de la ubicación seleccionada. Sin permiso de lectura de existencias no se muestran estos indicadores.
+
+Vencimientos: se muestra la fecha más urgente del recurso, sus lotes o unidades visibles, hasta 30 días antes. La fecha es válida durante todo ese día en Colombia. Las fechas de lotes requieren permiso lotes.leer; las de unidades requieren existencias.leer. En el detalle se identifica el lote o unidad correspondiente.
+
+Mantenimiento: próximo cuando vence dentro de 7 días; pendiente cuando se alcanza la fecha y hora configuradas. Se considera la fecha más urgente del recurso o sus unidades visibles. No se estima mantenimiento por horas de uso sin un contador fiable.
+
+Los recursos inactivos no generan indicadores. Para lotes y unidades solo se consideran existencias con cantidades disponibles, prestadas, en mantenimiento o en tránsito; las cantidades exclusivamente dadas de baja o consumidas se excluyen. Las unidades deben estar activas.
+
+El resumen cuenta recursos con avisos de la página actual. Las fechas se consultan con dos agrupaciones como máximo por página (20/50/100 recursos), respetando el alcance del laboratorio o sede. No se añaden temporizadores, solicitudes periódicas ni caché compartida de datos privados. Los indicadores se recalculan al cargar o actualizar la vista. Esta función no envía correos ni crea alertas automáticas persistentes.
+
+Verificación: node --import tsx scripts/inventory-indicators-verify.ts
+Incluye límites de fechas, zona horaria, decimales, prioridades, permisos y contrato de consultas agrupadas. Estas pruebas no modifican la base de datos.
