@@ -14,3 +14,6 @@ El resumen cuenta recursos con avisos de la página actual. Las fechas se consul
 
 Verificación: node --import tsx scripts/inventory-indicators-verify.ts
 Incluye límites de fechas, zona horaria, decimales, prioridades, permisos y contrato de consultas agrupadas. Estas pruebas no modifican la base de datos.
+
+ORDEN DEL LISTADO
+Se priorizan recursos activos con avisos urgentes (rojos), después preventivos (amarillos) y finalmente recursos sin avisos. Dentro de cada grupo se ordena por nombre y código. PostgreSQL calcula la prioridad sobre todos los resultados filtrados antes de paginar; solo devuelve los códigos de la página solicitada. Se respetan permisos de existencias/lotes y ubicación. No hay ordenación exclusiva de la página ni carga completa del inventario en el navegador.
