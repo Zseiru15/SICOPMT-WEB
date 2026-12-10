@@ -18,6 +18,7 @@ try{
  if(process.argv.includes('--inventory-write')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-write-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory-operations')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-operations-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory-details')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-details-integration.ts']).stdout.trim());
+ if(process.argv.includes('--inventory-export')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-export-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-fixture.ts']).stdout.trim());
  const runningDev=await stat(path.join(devCache,'lock')).then(()=>true,()=>false);
  assert.equal(runningDev,false,'Detén el servidor habitual de Next.js antes de ejecutar las pruebas.');

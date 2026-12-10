@@ -1,4 +1,6 @@
 import "server-only";
+import {InventoryExport} from "./inventory-export";
+import {inventoryListFilters,inventoryListWhere} from "@/lib/inventory/list-query";
 import { inventoryPriorityPage } from "@/lib/inventory/priority-page";
 import { inventoryIndicators } from "@/lib/inventory/indicators";
 import { inventoryIndicatorDates } from "@/lib/inventory/indicator-dates";
@@ -26,13 +28,10 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  const { assignment, permissions } = await requireSession();
  if (!permissions.has("recursos.leer")) return <section><h1>Inventario</h1><p>Tu rol actual no tiene permiso para consultar el listado de recursos.</p></section>;
  const filters = await searchParams;
- const q = first(filters.q).trim().slice(0,180);
+ const {q,kind,status,availability}=inventoryListFilters(Object.fromEntries(Object.entries(filters).map(([key,value])=>[key,first(value)])));
  const categoryNames: Record<string,string> = { EQUIPO: "Equipos", CONSUMIBLE: "Consumibles", EXTRA: "Extras" };
  const statusNames: Record<string,string> = { activo: "Activo", inactivo: "Inactivo" };
  const availabilityNames: Record<string,string> = { disponible: "Con disponibilidad", prestado: "En préstamo", mantenimiento: "En mantenimiento" };
- const kind = Object.hasOwn(categoryNames, first(filters.categoria)) ? first(filters.categoria) : "";
- const status = Object.hasOwn(statusNames, first(filters.estado)) ? first(filters.estado) : "";
- const availability = Object.hasOwn(availabilityNames, first(filters.disponibilidad)) ? first(filters.disponibilidad) : "";
  const stockRead = permissions.has("existencias.leer");
  const accessScope = inventoryScope(assignment);
  if (!accessScope) notFound();
@@ -54,14 +53,7 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  };
  const locationFiltered = Boolean(selectedSite || laboratory);
  const base: Prisma.ResourceWhereInput = global && !locationFiltered ? {} : { existencias: { some: scope } };
- const conditions: Prisma.ResourceWhereInput[] = [base];
- if (q) conditions.push({ OR: ["code", "name", "brand", "model", "serialNumber"].map(field => ({ [field]: { contains: q, mode: "insensitive" } })) });
- if (kind === "EQUIPO" || kind === "CONSUMIBLE" || kind === "EXTRA") conditions.push({ categorias_recursos: { kind } });
- if (status === "activo" || status === "inactivo") conditions.push({ active: status === "activo" });
- if (stockRead && ["disponible", "prestado", "mantenimiento"].includes(availability)) {
-  const state: Prisma.StockWhereInput = availability === "disponible" ? { available: { gt: 0 } } : availability === "prestado" ? { onLoan: { gt: 0 } } : { inMaintenance: { gt: 0 } };
-  conditions.push({ existencias: { some: { AND: [scope, state] } } });
- }
+ const conditions=inventoryListWhere(base,scope,stockRead,{q,kind,status,availability});
  const where = { AND: conditions };
  const totalCount = Promise.resolve(db.resource.count({ where: base }));
  const [total, active, available, maintenance, matched] = await Promise.all([
@@ -108,6 +100,7 @@ export async function InventoryView({ searchParams }: { searchParams: Promise<In
  <InventoryTransferInbox />
  <section className={styles.panel} aria-labelledby="inventory-list-title"><div className={styles.listHeading}><div><h2 id="inventory-list-title">Listado de recursos</h2><p role="status">{matched} {matched === 1 ? "recurso encontrado" : "recursos encontrados"}{total !== matched ? ` de ${total} en este alcance` : ""}</p></div><InventoryRegistration /></div>
  <form action="/areas/inventario" className={styles.filters}><input type="hidden" name="porPagina" value={pageSize} /><InventoryLocationFilters key={`${selectedSite}:${selectedLaboratory}`} sites={sites} laboratories={laboratories} showSites={global} showLaboratories={!assignment.laboratoryCode} selectedSite={selectedSite} selectedLaboratory={selectedLaboratory} /><TextField id="inventory-search" name="q" label="Buscar recurso" placeholder="Código, nombre, marca o serie" defaultValue={q} maxLength={180} /><SelectField id="inventory-category" name="categoria" label="Categoría" defaultValue={kind}><option value="">Todas las categorías</option><option value="EQUIPO">Equipos</option><option value="CONSUMIBLE">Consumibles</option><option value="EXTRA">Extras</option></SelectField><SelectField id="inventory-status" name="estado" label="Estado" defaultValue={status}><option value="">Todos los estados</option><option value="activo">Activo</option><option value="inactivo">Inactivo</option></SelectField>{stockRead && <SelectField id="inventory-availability" name="disponibilidad" label="Existencias" defaultValue={availability}><option value="">Todas</option><option value="disponible">Con disponibilidad</option><option value="prestado">En préstamo</option><option value="mantenimiento">En mantenimiento</option></SelectField>}<div className={styles.filterActions}><Button type="submit">Filtrar</Button><Link prefetch={false} href={clearHref}>Limpiar</Link></div></form>
+ <InventoryExport filters={paginationFilters} count={matched} />
  <ActiveFilters pathname="/areas/inventario" filters={activeFilters} pageSize={pageSize} />
  <p className={styles.note} style={{paddingInline:"1.5rem"}}>Orden: avisos urgentes primero, luego preventivos y después recursos sin avisos; por nombre dentro de cada grupo. Indicadores: vencimientos hasta 30 días y mantenimientos hasta 7 días. {rows.filter(row=>row.attention.length).length} recursos con avisos en esta página. Las fechas de lotes y unidades consideran existencias vigentes; las bajas y consumos no generan esos avisos.</p>
  <InventoryTable rows={rows} hasFilters={conditions.length > 1 || locationFiltered} stockRead={stockRead} historyRead={stockRead && permissions.has("movimientos.leer")} actions={{ edit: permissions.has("recursos.actualizar"), deactivate: permissions.has("recursos.eliminar"), maintenance: stockRead && permissions.has("mantenimientos.crear"), finish: stockRead && permissions.has("mantenimientos.leer") && permissions.has("mantenimientos.actualizar"), retire: stockRead && permissions.has("bajas.crear"), transfer: stockRead && permissions.has("traslados.crear") && permissions.has("traslados.actualizar.despachar") }} />

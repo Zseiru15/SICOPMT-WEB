@@ -1,0 +1,12 @@
+EXPORTACIÓN DEL INVENTARIO
+
+Botón Exportar CSV en Inventario, junto a los filtros. Descarga todos los resultados filtrados, sin depender de la página actual, en el mismo orden por urgencia y nombre. CSV UTF-8 con BOM, separador punto y coma y finales CRLF, compatible con Excel. Incluye datos básicos, estado, avisos y fechas; cantidades y ubicaciones solo con existencias.leer. No incluye imágenes binarias ni información de usuarios.
+
+La sesión y el contexto se validan de nuevo en el servidor con recursos.leer. El laboratorio y sede se restringen al alcance del rol activo; las fechas de lotes requieren lotes.leer. Se reutilizan la normalización y condiciones de filtros del listado. Los parámetros de página se ignoran para exportar todos los resultados.
+
+Máximo 5.000 recursos; si se supera, se solicita filtrar y no se entrega un archivo incompleto. Consulta transaccional con una vista consistente de datos, lectura en lotes de 250, tiempo máximo de 30 segundos y una exportación simultánea por sesión. Datos privados sin caché compartida. No se agregan solicitudes periódicas. Cada descarga generada correctamente registra INVENTORY_EXPORTED con filtros, cantidad, sesión y contexto, sin copiar todo el archivo a auditoría.
+
+Las celdas se entrecomillan y escapan; se neutralizan prefijos de fórmulas para evitar su ejecución al abrir la hoja. Se preservan acentos y saltos de línea. El botón bloquea dobles clics, muestra progreso y mensajes de error y se adapta a móvil. Las fechas del recurso son de calendario; el mantenimiento se expresa en hora de Colombia.
+
+Pruebas aisladas: node scripts/db-auth-verify.mjs --inventory-write --inventory-write-only --inventory-details --inventory-export
+Usan exclusivamente PostgreSQL temporal sicopmt_auth_test. Verifican filtros, alcance, permisos, auditoría, codificación, celdas seguras, límite y sesión revocada.

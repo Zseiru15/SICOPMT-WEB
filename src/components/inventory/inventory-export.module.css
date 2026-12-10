@@ -1,0 +1,1 @@
+ .export{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:0 1.5rem 1rem;min-width:0}.export small,.export p{color:var(--muted);font-size:.75rem;line-height:1.6;margin:0;overflow-wrap:anywhere}.export p{flex-basis:100%}@media(max-width:600px){.export{padding-inline:1rem}.export small{flex:1 1 12rem}.export button{min-height:2.75rem}}

@@ -2,7 +2,7 @@ import {Prisma,type PrismaClient} from "@/generated/prisma/client";
 import {EXPIRY_WARNING_DAYS,MAINTENANCE_WARNING_DAYS} from "./indicators";
 type Options={site?:string;laboratory?:string;global:boolean;stockRead:boolean;lotRead:boolean;q:string;kind:string;status:string;availability:string;page:number;pageSize:number;now:Date};
 /** Rank in PostgreSQL before LIMIT: only the selected page's codes leave the database. */
-export async function inventoryPriorityPage(db:PrismaClient,o:Options){
+export async function inventoryPriorityPage(db:Pick<PrismaClient,"$queryRaw">,o:Options){
  const scope=Prisma.sql`(${o.site??null}::text IS NULL OR e.laboratorio_sede_codigo=${o.site??null}) AND (${o.laboratory??null}::text IS NULL OR e.laboratorio_codigo=${o.laboratory??null})`;
  const operational=Prisma.sql`(e.disponible>0 OR e.prestado>0 OR e.mantenimiento>0 OR e.en_transito>0)`;
  const conditions:Prisma.Sql[]=[Prisma.sql`true`];
