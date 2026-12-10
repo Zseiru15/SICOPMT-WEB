@@ -1,3 +1,4 @@
+import type {Prisma} from "@/generated/prisma/client";
 import { createHash } from "node:crypto";
 import { getDatabase } from "@/lib/database/client";
 import { inventoryActor } from "./access";
@@ -8,7 +9,7 @@ import { laboratoryAllowed } from "./scope";
 export type InventoryWriteState = { ok: boolean; message: string; resourceCode?: string; operationId?: number };
 export type InventoryWriteInput = Record<string,string>;
 /** Session/context identifiers are supplied by the authenticated server action, never by form fields. */
-export async function writeInventory(mode: "create" | "entry", actor: { sessionId: number; contextId: number }, input: InventoryWriteInput) {
+async function saveInventory(mode: "create" | "entry", actor: { sessionId: number; contextId: number }, input: InventoryWriteInput, transaction?:Prisma.TransactionClient, batchAccess?:Awaited<ReturnType<typeof inventoryActor>>) {
  const requestId = text(input,"requestId",36,true);
  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) fail("Actualiza el formulario e intenta de nuevo.");
  const code = text(input,"code",60,true);
@@ -30,12 +31,12 @@ export async function writeInventory(mode: "create" | "entry", actor: { sessionI
  const digest = createHash("sha256").update(JSON.stringify(Object.keys(normalized).sort().map(key=>[key,normalized[key]]))).digest("hex");
  const key = `inventory:${actor.sessionId}:${requestId}`;
  const db = getDatabase();
- return db.$transaction(async tx => {
+ const execute=async (tx:Prisma.TransactionClient) => {
   // Serialize duplicate submissions and keep the session open until the operation completes.
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key},0))::text`;
-  const {session,context,scope,permissions} = await inventoryActor(tx,actor,["recursos.leer","existencias.actualizar.ajustar",...(mode==="create" ? ["recursos.crear"] : [])]);
+  if(!batchAccess)await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key},0))::text`;
+  const {session,context,scope,permissions} = batchAccess ?? await inventoryActor(tx,actor,["recursos.leer","existencias.actualizar.ajustar",...(mode==="create" ? ["recursos.crear"] : [])]);
   if (!laboratoryAllowed(scope,site,laboratory)) fail("El laboratorio de destino está fuera de tu alcance.");
-  const previous = await tx.auditEntry.findFirst({ where: { sessionId: session.id, action: { in: ["RESOURCE_CREATED","STOCK_ENTRY"] }, detail: { path: ["requestKey"], equals: key } } });
+  const previous = batchAccess ? null : await tx.auditEntry.findFirst({ where: { sessionId: session.id, action: { in: ["RESOURCE_CREATED","STOCK_ENTRY"] }, detail: { path: ["requestKey"], equals: key } } });
   if (previous) {
    if ((previous.detail as { digest?: string }).digest!==digest || previous.action!==(mode==="create" ? "RESOURCE_CREATED" : "STOCK_ENTRY")) fail("Este formulario ya fue utilizado. Abre uno nuevo para registrar otra operación.");
    return { resourceCode: code, operationId: previous.operationId!, repeated: true };
@@ -88,5 +89,13 @@ export async function writeInventory(mode: "create" | "entry", actor: { sessionI
   }
   await tx.auditEntry.create({ data: { action: mode==="create" ? "RESOURCE_CREATED" : "STOCK_ENTRY", entity: "recursos", entityId: code, referenceLabel: `${code} — ${resource.name}`.slice(0,250), userCountry: session.userCountry, userDocumentType: session.userDocumentType, userDocumentNumber: session.userDocumentNumber, sessionId: session.id, contextId: context.id, operationId: operation.id, detail: { requestKey: key, digest, quantity, site, laboratory, lotCode, stocks, units, reason, acquiredAt: acquiredAt?.toISOString()??null }, after: { code, name: resource.name, tracking: resource.tracking, returnable: resource.returnable, categoryCode: resource.categoryCode, subcategoryCode: resource.subcategoryCode, unit: resource.unit, brand: resource.brand, model: resource.model, description: resource.description, minimumStock: resource.minimumStock?.toString()??null } } });
   return { resourceCode: code, operationId: operation.id, repeated: false };
- }, { timeout: 20000 });
+ };
+ return transaction?execute(transaction):db.$transaction(execute,{timeout:20000});
+}
+
+export function writeInventory(mode:"create"|"entry",actor:{sessionId:number;contextId:number},input:InventoryWriteInput,transaction?:Prisma.TransactionClient){return saveInventory(mode,actor,input,transaction);}
+/** Only used within the locked, all-or-nothing import transaction. No client-supplied access. */
+export async function inventoryBatchWriter(tx:Prisma.TransactionClient,actor:{sessionId:number;contextId:number}){
+ const access=await inventoryActor(tx,actor,["recursos.leer","recursos.crear","existencias.actualizar.ajustar"]);
+ return (input:InventoryWriteInput)=>saveInventory("create",actor,input,tx,access);
 }

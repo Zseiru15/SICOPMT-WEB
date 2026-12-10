@@ -1,4 +1,5 @@
 "use client";
+import {InventoryImport} from "./inventory-import";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { createResourceAction, receiveStockAction } from "@/app/actions/inventory";
@@ -20,6 +21,7 @@ export function InventoryWriteControls(props: Options) {
  return <div className={styles.toolbar}>
   {props.canCreate && <WriteDialog {...props} mode="create" requestId={props.createRequest}/>}
   <WriteDialog {...props} mode="entry" requestId={props.entryRequest}/>
+  {props.canCreate&&<InventoryImport categories={props.categories} subcategories={props.subcategories} laboratories={props.laboratories}/>}
  </div>;
 }
 function WriteDialog({ mode, requestId, ...options }: Options & { mode: "create" | "entry"; requestId: string }) {

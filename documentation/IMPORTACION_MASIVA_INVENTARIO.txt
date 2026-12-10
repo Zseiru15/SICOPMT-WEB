@@ -1,0 +1,19 @@
+PLANTILLA E IMPORTACIÓN MASIVA DE RECURSOS
+
+Botones Descargar plantilla e Importar CSV en Inventario, disponibles con recursos.leer, recursos.crear y existencias.actualizar.ajustar. Plantilla CSV UTF-8 con BOM y separador punto y coma, compatible con Excel. No se importan archivos XLS/XLSX: en Excel se guarda como CSV UTF-8. La plantilla contiene únicamente encabezados, sin registros ficticios que puedan guardarse por accidente.
+
+Cada fila crea un recurso nuevo y su ingreso inicial. Para añadir cantidades de un recurso existente se conserva Ingresar existencias. Un laboratorio de destino por carga, validado según el rol. Las categorías y subcategorías se ingresan con sus códigos, consultables en las instrucciones del cuadro de importación.
+
+Obligatorios: codigo, nombre, categoria, seguimiento, retornable, unidad, cantidad. Opcionales: subcategoria, marca, modelo, descripcion, existencia_minima, fecha_adquisicion, codigo_fabricante, fecha_fabricacion, fecha_vencimiento, series.
+Seguimiento QUANTITY o INDIVIDUAL. Retornable SI o NO; consumibles QUANTITY y NO. Fechas AAAA-MM-DD. Cantidades hasta tres decimales, con punto o coma decimal. Series individuales separadas por |, una por unidad, o todas vacías. Los campos de fabricante/fabricación/vencimiento crean un lote nuevo por fila; fecha_vencimiento corresponde al lote. Mantener códigos y series como texto en Excel para conservar ceros iniciales y evitar redondeos.
+
+Máximo 5.000 filas y 5.000 unidades individuales/registros de existencias por carga; archivo hasta 8 MB. Se aceptan separadores coma o punto y coma, comillas escapadas y saltos de línea dentro de celdas. Se rechazan encabezados incorrectos, columnas duplicadas, UTF-8 inválido, archivos vacíos y comillas mal formadas.
+
+Revisar archivo valida sin crear registros. Muestra códigos, nombres, cantidades y errores por fila. Confirmar importación vuelve a validar permisos, laboratorio y datos vigentes; no confía en la revisión del navegador. Toda la carga se guarda en una sola transacción con tiempo máximo de 5 minutos. Cualquier fallo revierte recursos, lotes, unidades, movimientos y auditorías de esa carga. Los consecutivos de PostgreSQL pueden presentar saltos tras una reversión.
+
+Se reutiliza writeInventory para crear cada recurso, su ingreso inicial, movimientos y auditoría. INVENTORY_IMPORTED resume la carga, códigos, sesión, contexto y destino, sin almacenar el CSV completo. Una clave de solicitud y su huella permiten reintentar la misma carga sin duplicar registros; cambiar contenido con esa misma clave se rechaza. No hay consultas periódicas ni caché compartida de datos privados. Los formularios usan Server Actions con las validaciones de origen de Next.js.
+
+Prueba aislada: node scripts/db-auth-verify.mjs --inventory-write --inventory-write-only --inventory-bulk
+Verifica parser, límites, revisión sin escrituras, errores por fila, permisos, lotes, unidades, movimientos, auditoría, reintentos y rollback inyectando un fallo en la segunda fila únicamente en PostgreSQL temporal.
+
+La revisión se presenta en páginas de 50 filas. Server Actions admite 10 MB de cuerpo HTTP para dejar margen al archivo de 8 MB y al formulario. La transacción masiva reutiliza la validación de acceso y la protección contra repetición de la carga, evitando repetir esas consultas para cada fila. Cada recurso conserva su validación, movimientos y auditoría. La prueba aislada incluye una importación real de 5.000 recursos y comprueba 5.000 movimientos.

@@ -3,7 +3,7 @@ const bin='C:\\Program Files\\PostgreSQL\\17\\bin',port=55439,webPort=3100;
 const dir=await mkdtemp(path.join(os.tmpdir(),'sicopmt-auth-')),data=path.join(dir,'data'),password=randomBytes(24).toString('hex');let started=false,web;
 const devCache=path.resolve('.next/dev');
 const env={...process.env,SICOPMT_TEST_SERVER:'1',PGHOST:'127.0.0.1',PGPORT:String(port),PGUSER:'auth_test',PGPASSWORD:password,DATABASE_URL:`postgresql://auth_test:${password}@127.0.0.1:${port}/sicopmt_auth_test`,AUTH_SECRET:randomBytes(32).toString('base64url'),AUTH_URL:`http://127.0.0.1:${webPort}`,AUTH_TRUST_HOST:'true'};
-const run=(exe,args,e=env)=>{const r=spawnSync(exe,args,{env:e,encoding:'utf8',windowsHide:true,timeout:60000});assert.equal(r.status,0,`Comando de verificación: ${path.basename(exe)}: ${r.stderr}`);return r;};
+const run=(exe,args,e=env)=>{const r=spawnSync(exe,args,{env:e,encoding:'utf8',windowsHide:true,timeout:args.includes('scripts/inventory-bulk-integration.ts')?330000:60000});assert.equal(r.status,0,`Comando de verificación: ${path.basename(exe)}: ${r.stderr}`);return r;};
 const pg=(name,args)=>run(path.join(bin,name+'.exe'),args);
 const base=`http://127.0.0.1:${webPort}`;const jar=new Map();
 function cookies(){return[...jar].map(([k,v])=>`${k}=${v}`).join('; ');}
@@ -19,6 +19,7 @@ try{
  if(process.argv.includes('--inventory-operations')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-operations-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory-details')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-details-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory-export')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-export-integration.ts']).stdout.trim());
+ if(process.argv.includes('--inventory-bulk')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-bulk-integration.ts']).stdout.trim());
  if(process.argv.includes('--inventory')) console.log(run(process.execPath,['--import','tsx','scripts/inventory-fixture.ts']).stdout.trim());
  const runningDev=await stat(path.join(devCache,'lock')).then(()=>true,()=>false);
  assert.equal(runningDev,false,'Detén el servidor habitual de Next.js antes de ejecutar las pruebas.');

@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.SICOPMT_TEST_SERVER === "1" ? ".next-auth-test" : ".next",
   typescript: { tsconfigPath: process.env.SICOPMT_TEST_SERVER === "1" ? "tsconfig.auth-test.json" : "tsconfig.json" },
   // Evita restaurar grafos HMR persistidos entre reinicios de desarrollo.
-  experimental: { turbopackFileSystemCacheForDev: false },
+  experimental: { turbopackFileSystemCacheForDev: false, serverActions: { bodySizeLimit: "10mb" } },
   cacheComponents: true,
   serverExternalPackages: ["argon2", "nodemailer"],
   partialPrefetching: true,
